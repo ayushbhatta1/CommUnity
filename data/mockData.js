@@ -1,4 +1,5 @@
 // Centralized mock data for CommUnity
+// All directory entries (organizations, phone numbers, addresses, jobs, people) are fictional demo data.
 // In production, this would be replaced with a real database
 
 const resources = [
@@ -197,7 +198,7 @@ const messages = [
     {
         id: '3',
         userId: '1',
-        userName: 'John Doe',
+        userName: 'Guest',
         content: 'That\'s awesome! What kind of project?',
         timestamp: '2024-03-15T10:07:00Z'
     }
@@ -206,9 +207,9 @@ const messages = [
 const users = {
     '1': {
         id: '1',
-        name: 'John Doe',
-        email: 'john.doe@example.com',
-        phone: '+1 234 567 8900',
+        name: 'Guest',
+        email: '',
+        phone: '',
         language: 'en',
         avatar: '/assets/default-avatar.svg',
         notifications: {

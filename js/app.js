@@ -2,8 +2,8 @@
 const state = {
     currentPage: 'home',
     user: {
-        name: 'John Doe',
-        email: 'john.doe@example.com'
+        name: 'Guest',
+        email: ''
     },
     language: 'en'
 };
