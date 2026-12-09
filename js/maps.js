@@ -134,10 +134,7 @@ function createPopupContent(resource) {
                 <p>&#9200; ${escapeHTML(resource.hours || 'Hours not available')}</p>
             </div>
             <div class="info-actions">
-                <a href="${dirUrl}" target="_blank" rel="noopener" style="
-                    display:inline-block; padding:6px 12px; background:#2563eb;
-                    color:#fff; border-radius:4px; text-decoration:none; font-size:13px;
-                ">Get Directions</a>
+                <a href="${dirUrl}" target="_blank" rel="noopener" class="directions-link">Get Directions</a>
                 <button class="save-btn">Save</button>
             </div>
         </div>
@@ -183,7 +180,7 @@ function setLocation(lat, lng, label) {
     }
     mapsState.locationMarker = L.circleMarker([lat, lng], {
         radius: 10,
-        fillColor: '#4285F4',
+        fillColor: '#0f766e',
         fillOpacity: 1,
         color: '#FFFFFF',
         weight: 2
