@@ -7,22 +7,28 @@ async function initProfile() {
     setupProfileEventListeners();
 }
 
-// Load user data from API
-async function loadUserProfile() {
-    // Show loading indicator on profile fields
-    const userName = document.getElementById('user-name');
-    if (userName) userName.textContent = 'Loading...';
+// The profile is kept only in this browser; there is no server-side account.
+const PROFILE_KEY = 'community-profile';
+const DEFAULT_PROFILE = {
+    name: '',
+    email: '',
+    phone: '',
+    language: 'en',
+    avatar: '/assets/default-avatar.svg',
+    notifications: { email: true, jobs: true, community: true },
+    visibility: 'public'
+};
 
+// Load user data from localStorage
+async function loadUserProfile() {
+    let saved = {};
     try {
-        const response = await fetch('/api/user/profile');
-        if (!response.ok) throw httpError(response);
-        profileData = await response.json();
-        populateProfileUI();
-    } catch (error) {
-        console.error('Error loading profile:', error);
-        if (userName) userName.textContent = 'Error loading profile';
-        showError(messageForStatus(error.status, 'Failed to load profile. Please try again.'));
+        saved = JSON.parse(localStorage.getItem(PROFILE_KEY)) || {};
+    } catch {
+        saved = {};
     }
+    profileData = { ...DEFAULT_PROFILE, ...saved, avatar: DEFAULT_PROFILE.avatar };
+    populateProfileUI();
 }
 
 // Populate the UI with profile data
@@ -101,19 +107,13 @@ async function handleProfileUpdate(event) {
     };
 
     try {
-        const response = await fetch('/api/user/profile', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updates)
-        });
-        if (!response.ok) throw httpError(response);
-
-        profileData = await response.json();
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(updates));
+        profileData = { ...DEFAULT_PROFILE, ...updates };
         populateProfileUI();
         showSuccess('Profile updated successfully');
     } catch (error) {
         console.error('Error updating profile:', error);
-        showError(messageForStatus(error.status, 'Failed to update profile. Please try again.'));
+        showError('Failed to save profile on this device. Please try again.');
     }
 }
 

@@ -204,21 +204,4 @@ const messages = [
     }
 ];
 
-const users = {
-    '1': {
-        id: '1',
-        name: 'Guest',
-        email: '',
-        phone: '',
-        language: 'en',
-        avatar: '/assets/default-avatar.svg',
-        notifications: {
-            email: true,
-            jobs: true,
-            community: true
-        },
-        visibility: 'public'
-    }
-};
-
-module.exports = { resources, jobs, posts, messages, users };
+module.exports = { resources, jobs, posts, messages };

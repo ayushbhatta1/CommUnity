@@ -72,3 +72,25 @@ test('oversized JSON body is rejected with 413', async () => {
         resetRateLimits();
     }
 });
+
+test('profile is client-only: no shared server profile route', async () => {
+    resetRateLimits();
+    const server = await listen();
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+        let res = await fetch(`${base}/api/user/profile`);
+        assert.strictEqual(res.status, 404);
+        res = await fetch(`${base}/api/user/profile`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'x' })
+        });
+        assert.strictEqual(res.status, 404);
+        const src = require('fs').readFileSync(require('path').join(__dirname, '../js/profile.js'), 'utf8');
+        assert.ok(!src.includes('/api/user'));
+        assert.ok(src.includes("'community-profile'"));
+    } finally {
+        server.close();
+        resetRateLimits();
+    }
+});
