@@ -100,6 +100,42 @@ function bookmarkResource(resource) {
     else showError(`Couldn't save ${name} on this device.`);
 }
 
+// Show a modal dialog: dialog semantics, focus moves inside and Tab stays inside, Escape closes,
+// and focus returns to whatever opened it. Returns the close function.
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function openModal(modal, titleId) {
+    const opener = document.activeElement;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', titleId);
+    document.body.appendChild(modal);
+    modal.querySelector(FOCUSABLE)?.focus();
+
+    const close = () => {
+        modal.remove();
+        if (opener && opener.focus) opener.focus();
+    };
+    modal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            close();
+        } else if (e.key === 'Tab') {
+            const focusable = modal.querySelectorAll(FOCUSABLE);
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (!first) return;
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    });
+    return close;
+}
+
 // Open a URL in a new tab without giving it access to this page
 function openExternal(url) {
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -259,6 +295,7 @@ if (typeof window !== 'undefined') {
     window.removeSavedPlace = removeSavedPlace;
     window.bookmarkResource = bookmarkResource;
     window.openExternal = openExternal;
+    window.openModal = openModal;
     window.profileName = profileName;
     window.showError = showError;
     window.showSuccess = showSuccess;

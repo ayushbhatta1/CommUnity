@@ -109,25 +109,6 @@ function handleRemovePlace(place, index) {
     if (status) status.textContent = `Removed ${place.name}. ${remaining} saved ${remaining === 1 ? 'place' : 'places'}.`;
 }
 
-// Give a modal dialog semantics, move focus into it, close on Escape and restore focus
-function openModal(modal, titleId) {
-    const trigger = document.activeElement;
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-labelledby', titleId);
-    document.body.appendChild(modal);
-    modal.querySelector('input, button')?.focus();
-
-    const close = () => {
-        modal.remove();
-        if (trigger && trigger.focus) trigger.focus();
-    };
-    modal.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') close();
-    });
-    return close;
-}
-
 // Download what this device stores about the user as a JSON file
 function handleExportData() {
     const data = {

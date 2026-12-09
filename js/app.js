@@ -85,13 +85,8 @@ function updateActiveNavItem() {
 
 // Post Management
 function showCreatePostModal() {
-    const triggerEl = document.activeElement; // Remember what triggered the modal
-
     const modal = document.createElement('div');
     modal.className = 'modal';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-labelledby', 'create-post-title');
     modal.innerHTML = `
         <div class="modal-content">
             <h2 id="create-post-title">Create Post</h2>
@@ -106,43 +101,8 @@ function showCreatePostModal() {
         </div>
     `;
 
-    document.body.appendChild(modal);
-
-    // Move focus into the modal
+    const closeModal = openModal(modal, 'create-post-title');
     const textarea = modal.querySelector('textarea');
-    textarea.focus();
-
-    // Close helper — removes modal and restores focus
-    function closeModal() {
-        modal.remove();
-        if (triggerEl && triggerEl.focus) triggerEl.focus();
-    }
-
-    // Escape key closes modal + focus trap
-    modal.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            closeModal();
-            return;
-        }
-
-        // Focus trap: keep Tab within modal
-        if (e.key === 'Tab') {
-            const focusableEls = modal.querySelectorAll(
-                'textarea, button, [tabindex]:not([tabindex="-1"])'
-            );
-            const firstEl = focusableEls[0];
-            const lastEl = focusableEls[focusableEls.length - 1];
-
-            if (e.shiftKey && document.activeElement === firstEl) {
-                e.preventDefault();
-                lastEl.focus();
-            } else if (!e.shiftKey && document.activeElement === lastEl) {
-                e.preventDefault();
-                firstEl.focus();
-            }
-        }
-    });
 
     // Cancel button
     modal.querySelector('.cancel-btn')?.addEventListener('click', closeModal);
