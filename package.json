@@ -20,7 +20,10 @@
     "jobs",
     "translation"
   ],
-  "author": "Your Name",
+  "author": "Aayush Bhatta",
+  "engines": {
+    "node": ">=20"
+  },
   "license": "MIT",
   "devDependencies": {
     "@babel/core": "^7.22.0",

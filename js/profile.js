@@ -35,8 +35,8 @@ function populateProfileUI() {
     const userEmail = document.getElementById('user-email');
 
     if (profilePicture) profilePicture.src = profileData.avatar;
-    if (userName) userName.textContent = profileData.name;
-    if (userEmail) userEmail.textContent = profileData.email;
+    if (userName) userName.textContent = profileData.name || 'Guest';
+    if (userEmail) userEmail.textContent = profileData.email || "Sign-in isn't available in this demo, so your profile stays on this device.";
 
     // Fill form fields
     const fullName = document.getElementById('full-name');
@@ -44,9 +44,9 @@ function populateProfileUI() {
     const phone = document.getElementById('phone');
     const language = document.getElementById('language');
 
-    if (fullName) fullName.value = profileData.name;
-    if (email) email.value = profileData.email;
-    if (phone) phone.value = profileData.phone;
+    if (fullName) fullName.value = profileData.name || '';
+    if (email) email.value = profileData.email || '';
+    if (phone) phone.value = profileData.phone || '';
     if (language) language.value = profileData.language;
 
     // Notification checkboxes

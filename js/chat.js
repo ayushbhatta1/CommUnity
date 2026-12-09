@@ -3,8 +3,8 @@ const chatState = {
     messages: [],
     currentUser: {
         id: '1',
-        name: 'John Doe',
-        avatar: '/assets/default-avatar.png'
+        name: 'Guest',
+        avatar: '/assets/default-avatar.svg'
     }
 };
 
