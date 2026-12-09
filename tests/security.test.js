@@ -135,3 +135,45 @@ test('posts and messages ignore client identity and ids', async () => {
         resetRateLimits();
     }
 });
+
+test('posts and messages are capped at 200 and GET honours ?limit', async () => {
+    resetRateLimits();
+    const server = await listen();
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const post = (path, body) => fetch(base + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    try {
+        for (let i = 0; i < 210; i++) {
+            if (i % 10 === 0) resetRateLimits();
+            assert.strictEqual((await post('/api/posts', { content: `p${i}` })).status, 201);
+            assert.strictEqual((await post('/api/messages', { content: `m${i}` })).status, 201);
+        }
+        resetRateLimits();
+        const get = async (p) => (await fetch(base + p)).json();
+
+        let posts = await get('/api/posts');
+        assert.strictEqual(posts.length, 50);
+        assert.strictEqual(posts[0].content, 'p209');
+        posts = await get('/api/posts?limit=500');
+        assert.strictEqual(posts.length, 200);
+        assert.strictEqual(posts[199].content, 'p10');
+        assert.strictEqual((await get('/api/posts?limit=3')).length, 3);
+        for (const bad of ['abc', '0', '-4', '2.5']) {
+            assert.strictEqual((await get(`/api/posts?limit=${bad}`)).length, 50, bad);
+        }
+
+        let messages = await get('/api/messages');
+        assert.strictEqual(messages.length, 50);
+        assert.strictEqual(messages[49].content, 'm209');
+        messages = await get('/api/messages?limit=200');
+        assert.strictEqual(messages.length, 200);
+        assert.strictEqual(messages[0].content, 'm10');
+        assert.strictEqual((await get('/api/messages?limit=x')).length, 50);
+    } finally {
+        server.close();
+        resetRateLimits();
+    }
+});
