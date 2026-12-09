@@ -4,6 +4,7 @@ let profileData = null;
 // Initialize profile
 async function initProfile() {
     loadUserProfile();
+    renderSavedPlaces();
     setupProfileEventListeners();
 }
 
@@ -60,6 +61,54 @@ function handleProfileUpdate(event) {
     }
 }
 
+// List saved places with a Remove button each; focus moves to a sensible place after a removal
+function renderSavedPlaces(focusIndex) {
+    const container = document.getElementById('saved-places-list');
+    if (!container) return;
+    const places = savedPlaces();
+    if (places.length === 0) {
+        renderState(container, {
+            type: 'empty',
+            title: 'No saved places',
+            message: 'Use Save on a listing in the resource finder to keep it here.'
+        });
+        return;
+    }
+    const list = document.createElement('ul');
+    list.className = 'saved-places-list';
+    places.forEach(place => {
+        const item = document.createElement('li');
+        item.className = 'saved-place';
+        item.innerHTML = `
+            <div>
+                <h3>${escapeHTML(place.name)}</h3>
+                <p class="saved-place-address">${escapeHTML(place.address)}</p>
+            </div>
+            <button type="button" class="secondary">Remove<span class="sr-only"> ${escapeHTML(place.name)}</span></button>
+        `;
+        item.querySelector('button').addEventListener('click', () => handleRemovePlace(place, places.indexOf(place)));
+        list.appendChild(item);
+    });
+    container.replaceChildren(list);
+    container.setAttribute('aria-busy', 'false');
+    if (focusIndex !== undefined) {
+        const buttons = list.querySelectorAll('button');
+        buttons[Math.min(focusIndex, buttons.length - 1)]?.focus();
+    }
+}
+
+function handleRemovePlace(place, index) {
+    if (!removeSavedPlace(savedPlaceKey(place))) {
+        showError(`Couldn't remove ${place.name} on this device.`);
+        return;
+    }
+    renderSavedPlaces(index);
+    const remaining = savedPlaces().length;
+    if (remaining === 0) document.getElementById('saved-places-heading')?.focus();
+    const status = document.getElementById('saved-places-status');
+    if (status) status.textContent = `Removed ${place.name}. ${remaining} saved ${remaining === 1 ? 'place' : 'places'}.`;
+}
+
 // Give a modal dialog semantics, move focus into it, close on Escape and restore focus
 function openModal(modal, titleId) {
     const trigger = document.activeElement;
@@ -84,7 +133,7 @@ function handleExportData() {
     const data = {
         exportedAt: new Date().toISOString(),
         profile: { name: profileData ? profileData.name : '' },
-        savedResources: savedResourceIds()
+        savedPlaces: savedPlaces()
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
@@ -96,7 +145,7 @@ function handleExportData() {
     setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-// Remove the profile, saved resources and sent-message ids from this browser (the theme choice stays)
+// Remove the profile, saved places and sent-message ids from this browser (the theme choice stays)
 const CLEARABLE_KEYS = [PROFILE_KEY, 'savedResources', 'community-sent-ids'];
 
 function handleClearData() {
@@ -105,7 +154,7 @@ function handleClearData() {
     modal.innerHTML = `
         <div class="modal-content">
             <h2 id="clear-modal-title">Clear my data from this device</h2>
-            <p>This removes your profile, saved resources and chat history markers from this browser. It can't be undone.</p>
+            <p>This removes your profile, saved places and chat history markers from this browser. It can't be undone.</p>
             <div class="modal-actions">
                 <button type="button" class="cancel-btn">Cancel</button>
                 <button type="button" class="confirm-clear-btn submit-btn">Clear data</button>
@@ -127,6 +176,7 @@ function handleClearData() {
         closeModal();
         profileData = { name: '' };
         populateProfileUI();
+        renderSavedPlaces();
         showSuccess('Cleared from this device');
     });
 }

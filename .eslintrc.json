@@ -52,7 +52,9 @@
         "profileName": "readonly",
         "detailLine": "readonly",
         "storedLocation": "readonly",
-        "savedResourceIds": "readonly",
+        "savedPlaces": "readonly",
+        "savedPlaceKey": "readonly",
+        "removeSavedPlace": "readonly",
         "bookmarkResource": "readonly",
         "openExternal": "readonly"
     },

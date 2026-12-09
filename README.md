@@ -17,7 +17,7 @@ The default port is 3000. Set `PORT` to override it. Local startup requires no A
 
 ## Architecture and data
 
-The browser requests `GET /api/resources?lat=37.87&lng=-122.27&radius=8000&type=food`. Radius is in meters. Coordinates must be supplied together. Successful responses contain an array of listings with name, service type, contact information and location. The `X-Resource-Source` response header is `openstreetmap` for nearby searches and `sample` for the preview. An invalid coordinate pair returns 400. Failed upstream lookups return 503.
+The browser requests `GET /api/resources?lat=37.87&lng=-122.27&radius=8000&type=food`. Radius is in meters. Coordinates must be supplied together. Successful responses contain an array of listings with id, OpenStreetMap element type (`osmType`, `node` or `way`), name, service type, contact information and location. Saved places are kept in the browser, keyed by `osmType/id`. The `X-Resource-Source` response header is `openstreetmap` for nearby searches and `sample` for the preview. An invalid coordinate pair returns 400. Failed upstream lookups return 503.
 
 The backend caches successful upstream results in memory. Search coordinates are omitted from application request logs. A chosen location is stored in the browser tab's session storage and the mapping providers receive location data needed to process the search.
 

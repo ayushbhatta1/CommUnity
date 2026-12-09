@@ -41,33 +41,61 @@ function storedLocation() {
     }
 }
 
-// Saved resources are stored by id. Older versions stored names, which are dropped here.
+// Saved places: [{ id, osmType, name, address, type }], keyed by `${osmType}/${id}` because node and
+// way ids can collide. Entries from older versions (bare ids or names) don't have this shape and are dropped.
 const SAVED_RESOURCES_KEY = 'savedResources';
-function savedResourceIds() {
-    const saved = readStoredJSON(SAVED_RESOURCES_KEY, []);
-    return Array.isArray(saved) ? saved.filter(id => typeof id === 'string' && /^\d+$/.test(id)) : [];
+
+function isSavedPlace(item) {
+    return Boolean(item) && typeof item === 'object' &&
+        typeof item.id === 'string' && /^\d+$/.test(item.id) &&
+        (item.osmType === 'node' || item.osmType === 'way') &&
+        typeof item.name === 'string' && typeof item.address === 'string' && typeof item.type === 'string';
 }
 
-// Save a resource id; returns 'saved', 'exists' or 'failed'
-function saveResourceId(id) {
-    const key = String(id ?? '');
-    const saved = savedResourceIds();
-    if (!/^\d+$/.test(key)) return 'failed';
-    if (saved.includes(key)) return 'exists';
-    saved.push(key);
+function savedPlaceKey(place) {
+    return `${place.osmType}/${place.id}`;
+}
+
+function savedPlaces() {
+    const saved = readStoredJSON(SAVED_RESOURCES_KEY, []);
+    return Array.isArray(saved) ? saved.filter(isSavedPlace) : [];
+}
+
+function writeSavedPlaces(places) {
     try {
-        localStorage.setItem(SAVED_RESOURCES_KEY, JSON.stringify(saved));
+        localStorage.setItem(SAVED_RESOURCES_KEY, JSON.stringify(places));
+        return true;
     } catch {
-        return 'failed';
+        return false;
     }
-    return 'saved';
+}
+
+// Save a resource from the API; returns 'saved', 'exists' or 'failed'
+function savePlace(resource) {
+    const place = {
+        id: String(resource?.id ?? ''),
+        osmType: resource?.osmType,
+        name: String(resource?.name || 'Resource'),
+        address: String(resource?.address || ''),
+        type: String(resource?.type || '')
+    };
+    if (!isSavedPlace(place)) return 'failed';
+    const saved = savedPlaces();
+    if (saved.some(p => savedPlaceKey(p) === savedPlaceKey(place))) return 'exists';
+    saved.push(place);
+    return writeSavedPlaces(saved) ? 'saved' : 'failed';
+}
+
+// Remove a saved place by its `${osmType}/${id}` key; returns false when storage is blocked
+function removeSavedPlace(key) {
+    return writeSavedPlaces(savedPlaces().filter(p => savedPlaceKey(p) !== key));
 }
 
 // Save a resource and tell the user what happened
 function bookmarkResource(resource) {
     const name = String(resource.name || 'Resource');
-    const result = saveResourceId(resource.id);
-    if (result === 'saved') showSuccess(`Saved ${name} to your resources`);
+    const result = savePlace(resource);
+    if (result === 'saved') showSuccess(`Saved ${name} to your places`);
     else if (result === 'exists') showSuccess(`${name} is already saved`);
     else showError(`Couldn't save ${name} on this device.`);
 }
@@ -226,7 +254,9 @@ if (typeof window !== 'undefined') {
     window.readStoredJSON = readStoredJSON;
     window.detailLine = detailLine;
     window.storedLocation = storedLocation;
-    window.savedResourceIds = savedResourceIds;
+    window.savedPlaces = savedPlaces;
+    window.savedPlaceKey = savedPlaceKey;
+    window.removeSavedPlace = removeSavedPlace;
     window.bookmarkResource = bookmarkResource;
     window.openExternal = openExternal;
     window.profileName = profileName;
@@ -243,5 +273,5 @@ if (typeof window !== 'undefined') {
 // Node (tests)
 /* global module */
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escapeHTML, telDigits, detailLine, savedResourceIds, saveResourceId, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
+    module.exports = { escapeHTML, telDigits, detailLine, savedPlaces, savePlace, removeSavedPlace, savedPlaceKey, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
 }

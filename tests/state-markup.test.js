@@ -48,7 +48,7 @@ test('phone numbers become tel: links and other values stay text', () => {
     assert.doesNotMatch(detailLine('phone', 'Phone', 'Not available'), /<a /);
 });
 
-test('saved resources keep ids and drop old name entries', () => {
+test('saved places keep the new shape, key by OSM type and id, and drop old entries', () => {
     const store = new Map();
     globalThis.localStorage = {
         getItem: k => (store.has(k) ? store.get(k) : null),
@@ -56,15 +56,23 @@ test('saved resources keep ids and drop old name entries', () => {
         removeItem: k => store.delete(k)
     };
     try {
-        const { savedResourceIds, saveResourceId } = require('../js/utils');
+        const { savedPlaces, savePlace, removeSavedPlace } = require('../js/utils');
         store.set('savedResources', '{not json');
-        assert.deepEqual(savedResourceIds(), []);
-        store.set('savedResources', JSON.stringify(['Community Food Bank', '12', 7]));
-        assert.deepEqual(savedResourceIds(), ['12']);
-        assert.equal(saveResourceId('34'), 'saved');
-        assert.equal(saveResourceId(34), 'exists');
-        assert.equal(saveResourceId('Hope Pantry'), 'failed');
-        assert.deepEqual(JSON.parse(store.get('savedResources')), ['12', '34']);
+        assert.deepEqual(savedPlaces(), []);
+        const kept = { id: '12', osmType: 'node', name: 'Pantry', address: '1 Main St', type: 'food' };
+        store.set('savedResources', JSON.stringify(['Community Food Bank', '12', 7, kept]));
+        assert.deepEqual(savedPlaces(), [kept]);
+        const clinic = { id: '12', osmType: 'way', name: 'Clinic', address: '2 Oak St', type: 'healthcare', phone: 'x' };
+        assert.equal(savePlace(clinic), 'saved');
+        assert.equal(savePlace({ ...clinic, id: 12 }), 'exists');
+        assert.equal(savePlace({ id: '1', name: 'Sample' }), 'failed');
+        assert.equal(savePlace({ ...clinic, id: 'Hope Pantry' }), 'failed');
+        assert.deepEqual(JSON.parse(store.get('savedResources')), [
+            kept,
+            { id: '12', osmType: 'way', name: 'Clinic', address: '2 Oak St', type: 'healthcare' }
+        ]);
+        assert.equal(removeSavedPlace('node/12'), true);
+        assert.deepEqual(savedPlaces().map(p => p.osmType), ['way']);
     } finally {
         delete globalThis.localStorage;
     }
