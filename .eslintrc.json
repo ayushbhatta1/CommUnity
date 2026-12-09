@@ -50,7 +50,11 @@
         "RATE_LIMIT_MESSAGE": "readonly",
         "readStoredJSON": "readonly",
         "profileName": "readonly",
-        "detailLine": "readonly"
+        "detailLine": "readonly",
+        "storedLocation": "readonly",
+        "savedResourceIds": "readonly",
+        "bookmarkResource": "readonly",
+        "openExternal": "readonly"
     },
     "rules": {
         "no-redeclare": [

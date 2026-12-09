@@ -2,15 +2,6 @@
 
 const RESOURCES_PER_CATEGORY = 20; // Max items shown per category before "Show More"
 
-// Location saved for this tab, or null when missing or unreadable
-function storedLocation() {
-    try {
-        return JSON.parse(sessionStorage.getItem('userLocation')) || null;
-    } catch {
-        return null;
-    }
-}
-
 // Build API URL with location if available
 function resourceApiUrl(extra) {
     const params = new URLSearchParams(extra);
@@ -202,7 +193,7 @@ function createResourceItem(resource, isSample) {
     `;
 
     item.querySelector('.directions-btn').addEventListener('click', () => openDirections(String(resource.address || '')));
-    item.querySelector('.save-btn').addEventListener('click', () => bookmarkResource(String(resource.name || '')));
+    item.querySelector('.save-btn').addEventListener('click', () => bookmarkResource(resource));
 
     if (isSample) {
         item.querySelector('.actions').remove();
@@ -213,19 +204,7 @@ function createResourceItem(resource, isSample) {
 
 // Open directions in Google Maps
 function openDirections(address) {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, '_blank');
-}
-
-// Bookmark a resource
-function bookmarkResource(resourceName) {
-    const saved = JSON.parse(localStorage.getItem('savedResources') || '[]');
-    if (!saved.includes(resourceName)) {
-        saved.push(resourceName);
-        localStorage.setItem('savedResources', JSON.stringify(saved));
-        showSuccess(`Saved ${resourceName} to your resources`);
-    } else {
-        showSuccess(`${resourceName} is already saved`);
-    }
+    openExternal(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

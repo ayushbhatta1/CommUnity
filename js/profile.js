@@ -150,7 +150,7 @@ function handleExportData() {
     const data = {
         exportedAt: new Date().toISOString(),
         profile: readStoredJSON(PROFILE_KEY, {}),
-        savedResources: readStoredJSON('savedResources', [])
+        savedResources: savedResourceIds()
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');

@@ -42,7 +42,7 @@ function initMapImplementation() {
     setupLocationSearch();
     try {
         // Try to restore previous user location, otherwise default to NYC
-        const savedLoc = JSON.parse(sessionStorage.getItem('userLocation') || 'null');
+        const savedLoc = storedLocation();
         const startLat = savedLoc ? savedLoc.lat : 40.7128;
         const startLng = savedLoc ? savedLoc.lng : -74.0060;
         const startZoom = savedLoc ? 14 : 4;
@@ -134,12 +134,12 @@ function createPopupContent(resource) {
                 <p>${detailLine('hours', 'Hours', resource.hours || 'Hours not available')}</p>
             </div>
             <div class="info-actions">
-                <a href="${dirUrl}" target="_blank" rel="noopener" class="directions-link">Get Directions</a>
+                <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="directions-link">Get Directions</a>
                 <button class="save-btn">Save</button>
             </div>
         </div>
     `;
-    container.querySelector('.save-btn').addEventListener('click', () => mapsSaveResource(String(resource.id)));
+    container.querySelector('.save-btn').addEventListener('click', () => mapsSaveResource(resource));
     return container;
 }
 
@@ -152,24 +152,23 @@ function clearMarkers() {
 // Get Directions (opens Google Maps directions in a new tab)
 function mapsGetDirections(lat, lng) {
     const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-    window.open(url, '_blank', 'noopener');
+    openExternal(url);
 }
 
 // Save Resource
-function mapsSaveResource(resourceId) {
-    const savedResources = JSON.parse(localStorage.getItem('savedResources') || '[]');
-    if (!savedResources.includes(resourceId)) {
-        savedResources.push(resourceId);
-        localStorage.setItem('savedResources', JSON.stringify(savedResources));
-        showSuccess('Resource saved successfully!');
-    }
+function mapsSaveResource(resource) {
+    bookmarkResource(resource);
 }
 
 // Set location from any source (geocode, GPS, manual)
 function setLocation(lat, lng, label) {
     const loc = { lat, lng };
     mapsState.userLocation = loc;
-    sessionStorage.setItem('userLocation', JSON.stringify(loc));
+    try {
+        sessionStorage.setItem('userLocation', JSON.stringify(loc));
+    } catch {
+        // storage blocked: the location still applies to this page
+    }
     if (typeof populateResources === 'function') populateResources();
     if (!mapsState.map) return;
     mapsState.map.setView([lat, lng], 14);

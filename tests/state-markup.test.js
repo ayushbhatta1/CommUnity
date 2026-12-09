@@ -47,3 +47,25 @@ test('phone numbers become tel: links and other values stay text', () => {
     assert.match(hours, /<span class="detail-label">Hours:<\/span> &lt;b&gt;24\/7&lt;\/b&gt;/);
     assert.doesNotMatch(detailLine('phone', 'Phone', 'Not available'), /<a /);
 });
+
+test('saved resources keep ids and drop old name entries', () => {
+    const store = new Map();
+    globalThis.localStorage = {
+        getItem: k => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: k => store.delete(k)
+    };
+    try {
+        const { savedResourceIds, saveResourceId } = require('../js/utils');
+        store.set('savedResources', '{not json');
+        assert.deepEqual(savedResourceIds(), []);
+        store.set('savedResources', JSON.stringify(['Community Food Bank', '12', 7]));
+        assert.deepEqual(savedResourceIds(), ['12']);
+        assert.equal(saveResourceId('34'), 'saved');
+        assert.equal(saveResourceId(34), 'exists');
+        assert.equal(saveResourceId('Hope Pantry'), 'failed');
+        assert.deepEqual(JSON.parse(store.get('savedResources')), ['12', '34']);
+    } finally {
+        delete globalThis.localStorage;
+    }
+});
