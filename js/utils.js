@@ -31,6 +31,52 @@ function readStoredJSON(key, fallback) {
     }
 }
 
+// Location saved for this tab, or null when missing or unreadable
+function storedLocation() {
+    try {
+        const loc = JSON.parse(sessionStorage.getItem('userLocation'));
+        return loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng) ? loc : null;
+    } catch {
+        return null;
+    }
+}
+
+// Saved resources are stored by id. Older versions stored names, which are dropped here.
+const SAVED_RESOURCES_KEY = 'savedResources';
+function savedResourceIds() {
+    const saved = readStoredJSON(SAVED_RESOURCES_KEY, []);
+    return Array.isArray(saved) ? saved.filter(id => typeof id === 'string' && /^\d+$/.test(id)) : [];
+}
+
+// Save a resource id; returns 'saved', 'exists' or 'failed'
+function saveResourceId(id) {
+    const key = String(id ?? '');
+    const saved = savedResourceIds();
+    if (!/^\d+$/.test(key)) return 'failed';
+    if (saved.includes(key)) return 'exists';
+    saved.push(key);
+    try {
+        localStorage.setItem(SAVED_RESOURCES_KEY, JSON.stringify(saved));
+    } catch {
+        return 'failed';
+    }
+    return 'saved';
+}
+
+// Save a resource and tell the user what happened
+function bookmarkResource(resource) {
+    const name = String(resource.name || 'Resource');
+    const result = saveResourceId(resource.id);
+    if (result === 'saved') showSuccess(`Saved ${name} to your resources`);
+    else if (result === 'exists') showSuccess(`${name} is already saved`);
+    else showError(`Couldn't save ${name} on this device.`);
+}
+
+// Open a URL in a new tab without giving it access to this page
+function openExternal(url) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 // Display name from the on-device profile, or "Guest"
 function profileName() {
     const profile = readStoredJSON('community-profile', {});
@@ -179,6 +225,10 @@ if (typeof window !== 'undefined') {
     window.debounce = debounce;
     window.readStoredJSON = readStoredJSON;
     window.detailLine = detailLine;
+    window.storedLocation = storedLocation;
+    window.savedResourceIds = savedResourceIds;
+    window.bookmarkResource = bookmarkResource;
+    window.openExternal = openExternal;
     window.profileName = profileName;
     window.showError = showError;
     window.showSuccess = showSuccess;
@@ -193,5 +243,5 @@ if (typeof window !== 'undefined') {
 // Node (tests)
 /* global module */
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escapeHTML, telDigits, detailLine, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
+    module.exports = { escapeHTML, telDigits, detailLine, savedResourceIds, saveResourceId, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
 }
