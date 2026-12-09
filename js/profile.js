@@ -68,8 +68,7 @@ function populateProfileUI() {
 // Set up event listeners
 function setupProfileEventListeners() {
     // Save settings button
-    const saveBtn = document.querySelector('.save-settings-btn');
-    saveBtn?.addEventListener('click', handleProfileUpdate);
+    document.getElementById('settings-form')?.addEventListener('submit', handleProfileUpdate);
 
     // Change avatar
     const changeAvatarBtn = document.querySelector('.change-avatar-btn');
@@ -79,9 +78,41 @@ function setupProfileEventListeners() {
     document.querySelector('.clear-data-btn')?.addEventListener('click', handleClearData);
 }
 
+// Show or clear the error message tied to a field via aria-describedby
+function setFieldError(input, message) {
+    const error = document.getElementById(`${input.id}-error`);
+    if (error) {
+        error.textContent = message;
+        error.hidden = !message;
+    }
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+}
+
+// Email and phone are optional, but must look valid when filled in. Focuses the first bad field.
+function validateProfileForm() {
+    const email = document.getElementById('email');
+    const phone = document.getElementById('phone');
+    const problems = [];
+    if (email) {
+        const bad = email.value.trim() !== '' && !email.checkValidity();
+        setFieldError(email, bad ? 'Enter an email address like name@example.com, or leave it blank.' : '');
+        if (bad) problems.push(email);
+    }
+    if (phone) {
+        const digits = phone.value.replace(/\D/g, '');
+        const bad = phone.value.trim() !== '' && (digits.length < 7 || /[^\d\s()+.-]/.test(phone.value));
+        setFieldError(phone, bad ? 'Enter a phone number using digits, spaces, ( ), + or -, or leave it blank.' : '');
+        if (bad) problems.push(phone);
+    }
+    problems[0]?.focus();
+    return problems.length === 0;
+}
+
 // Handle profile update
 async function handleProfileUpdate(event) {
     if (event) event.preventDefault();
+    if (!validateProfileForm()) return;
 
     const updates = {
         name: document.getElementById('full-name')?.value,
