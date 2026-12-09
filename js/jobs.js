@@ -19,6 +19,7 @@ async function initJobsPage() {
 async function loadJobsFromAPI() {
     const jobsList = document.getElementById('job-results');
     renderState(jobsList, { type: 'loading', title: 'Loading jobs…' });
+    setStatusText('jobs-status', 'Loading jobs…');
     try {
         const params = new URLSearchParams();
         if (jobsState.filters.type) params.set('type', jobsState.filters.type);
@@ -31,6 +32,7 @@ async function loadJobsFromAPI() {
         displayJobs();
     } catch (error) {
         console.error('Error loading jobs:', error);
+        setStatusText('jobs-status', 'Jobs didn\'t load.');
         renderState(jobsList, {
             type: 'error',
             title: 'Jobs didn\'t load',
@@ -61,7 +63,9 @@ function displayJobs() {
     jobsList.innerHTML = '';
     jobsList.setAttribute('aria-busy', 'false');
 
-    if (jobsState.jobs.length === 0) {
+    const count = jobsState.jobs.length;
+    setStatusText('jobs-status', count === 0 ? 'No jobs found.' : `${count} demo job listing${count === 1 ? '' : 's'}`);
+    if (count === 0) {
         const filtered = Boolean(jobsState.filters.type);
         renderState(jobsList, {
             type: 'empty',

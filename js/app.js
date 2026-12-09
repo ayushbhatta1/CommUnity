@@ -144,6 +144,7 @@ function showCreatePostModal() {
 async function loadPosts() {
     const container = document.getElementById('posts-list');
     renderState(container, { type: 'loading', title: 'Loading posts…' });
+    setStatusText('posts-status', 'Loading posts…');
     try {
         const response = await fetch('/api/posts');
         if (!response.ok) throw httpError(response);
@@ -152,6 +153,7 @@ async function loadPosts() {
         displayPosts(data);
     } catch (error) {
         console.error('Error loading posts:', error);
+        setStatusText('posts-status', 'Posts didn\'t load.');
         renderState(container, {
             type: 'error',
             title: 'Posts didn\'t load',
@@ -167,7 +169,9 @@ function displayPosts(posts) {
     const container = document.getElementById('posts-list');
     if (!container) return;
 
-    if (!posts || posts.length === 0) {
+    const count = posts ? posts.length : 0;
+    setStatusText('posts-status', count === 0 ? 'No posts yet.' : `${count} post${count === 1 ? '' : 's'}`);
+    if (count === 0) {
         renderState(container, {
             type: 'empty',
             title: 'No posts yet',
