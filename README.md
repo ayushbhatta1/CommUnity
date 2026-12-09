@@ -31,3 +31,26 @@ The jobs and community pages use demonstration data. Posts and messages are held
 - `server.js` handles API requests and static files. The resource finder lives in `pages/resources.html`, `js/resources.js`, `js/maps.js` and `css/resources.css`.
 
 The application is licensed under the [MIT License](LICENSE). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Security and limits
+
+- The server sends a Content Security Policy and other security headers on every response, and does not use inline scripts.
+- API requests are rate limited per IP: 120 reads and 20 writes per minute by default. Set `RATE_LIMIT_READ` and `RATE_LIMIT_WRITE` to change them.
+- JSON bodies are capped at 20 KB.
+
+## Design and accessibility
+
+- Light and dark themes follow the device setting, and the header button switches between them. The choice is saved on the device.
+- Pages have skip links, labelled controls, visible focus outlines, and loading, empty, error and offline states.
+- `npm run check:contrast` checks every colour pair in both themes against WCAG AA.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm start` | Start the server on port 3000 |
+| `npm test` | Run the server and helper tests |
+| `npm run lint` | Lint the browser, server and test code |
+| `npm run build` | Build minified CSS and JS into `dist/` |
+| `npm run check:contrast` | Check theme colour contrast |
+
