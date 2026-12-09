@@ -41,7 +41,6 @@
 .search-section,
 .map-section,
 .results-section,
-.profile-section,
 .job-listings,
 .posts-section,
 .chat-section,
@@ -58,8 +57,7 @@
     .location-section,
     .search-section,
     .results-section,
-    .profile-section,
-    .job-listings,
+        .job-listings,
     .posts-section,
     .chat-section,
     .profile-info,
@@ -70,7 +68,6 @@
 }
 
 .results-section h2,
-.profile-section h2,
 .job-listings h2,
 .settings-section h2,
 .account-actions h2,
@@ -277,19 +274,6 @@
 /* ==========================================================================
    Jobs
    ========================================================================== */
-.profile-form {
-    display: grid;
-    gap: var(--space-2);
-}
-
-.profile-form .form-group {
-    margin-bottom: var(--space-2);
-}
-
-.update-profile-btn {
-    justify-self: start;
-}
-
 .job-filters {
     margin-bottom: var(--space-4);
 }

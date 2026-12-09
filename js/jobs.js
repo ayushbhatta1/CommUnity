@@ -3,7 +3,7 @@ const jobsState = {
     jobs: [],
     filters: {
         type: '',
-        sortBy: 'relevance'
+        sortBy: 'default'
     }
 };
 
@@ -22,7 +22,7 @@ async function loadJobsFromAPI() {
     try {
         const params = new URLSearchParams();
         if (jobsState.filters.type) params.set('type', jobsState.filters.type);
-        if (jobsState.filters.sortBy !== 'relevance') params.set('sort', jobsState.filters.sortBy);
+        if (jobsState.filters.sortBy !== 'default') params.set('sort', jobsState.filters.sortBy);
 
         const response = await fetch(`/api/jobs?${params}`);
         if (!response.ok) throw httpError(response);
