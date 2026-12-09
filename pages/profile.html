@@ -40,7 +40,7 @@
                     <div class="profile-header">
                         <div class="profile-avatar">
                             <img src="/assets/default-avatar.svg" alt="Your profile picture" id="profile-picture">
-                            <button class="change-avatar-btn">Change Picture</button>
+                            <button type="button" class="change-avatar-btn">Change Picture</button>
                         </div>
                         <div class="profile-details">
                             <h2 id="user-name">Guest</h2>
@@ -52,21 +52,23 @@
                 <!-- Settings -->
                 <section class="settings-section" aria-labelledby="settings-heading">
                     <h2 id="settings-heading">Settings</h2>
-                    <div class="settings-form">
+                    <form class="settings-form" id="settings-form" novalidate>
                         <!-- Personal Information -->
                         <div class="form-group">
                             <h3>Personal Information</h3>
                             <div class="input-group">
                                 <label for="full-name">Full Name</label>
-                                <input type="text" id="full-name" placeholder="Enter your full name">
+                                <input type="text" id="full-name" name="name" autocomplete="name" maxlength="40" placeholder="Enter your full name">
                             </div>
                             <div class="input-group">
                                 <label for="email">Email</label>
-                                <input type="email" id="email" placeholder="Enter your email">
+                                <input type="email" id="email" name="email" autocomplete="email" placeholder="Enter your email" aria-describedby="email-error">
+                                <p id="email-error" class="field-error" hidden></p>
                             </div>
                             <div class="input-group">
                                 <label for="phone">Phone Number</label>
-                                <input type="tel" id="phone" placeholder="Enter your phone number">
+                                <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="Enter your phone number" aria-describedby="phone-error">
+                                <p id="phone-error" class="field-error" hidden></p>
                             </div>
                         </div>
                         <!-- Preferences -->
@@ -110,8 +112,8 @@
                                 </select>
                             </div>
                         </div>
-                        <button class="save-settings-btn">Save Changes</button>
-                    </div>
+                        <button type="submit" class="save-settings-btn">Save Changes</button>
+                    </form>
                 </section>
 
                 <!-- Account Actions -->

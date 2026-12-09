@@ -594,6 +594,17 @@ button:disabled {
 /* ==========================================================================
    Forms
    ========================================================================== */
+.field-error {
+    margin-top: var(--space-1);
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+}
+
 .form-group {
     margin-bottom: var(--space-5);
 }
