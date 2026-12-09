@@ -56,7 +56,8 @@
         "savedPlaceKey": "readonly",
         "removeSavedPlace": "readonly",
         "bookmarkResource": "readonly",
-        "openExternal": "readonly"
+        "openExternal": "readonly",
+        "openModal": "readonly"
     },
     "rules": {
         "no-redeclare": [
