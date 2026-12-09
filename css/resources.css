@@ -1,11 +1,11 @@
 /* Resource Category Cards */
 .resource-category {
     border-left: 6px solid var(--primary-color);
-    background: #f9fbfd;
+    background: var(--color-surface);
     border-radius: 16px;
     padding: 28px 28px 20px 28px;
     margin-bottom: 32px;
-    box-shadow: 0 2px 12px rgba(37,99,235,0.06);
+    box-shadow: var(--shadow-1);
     border-top: 1px solid var(--border-color);
     border-right: 1px solid var(--border-color);
     border-bottom: 1px solid var(--border-color);
@@ -14,7 +14,7 @@
 }
 
 .resource-category:nth-child(even) {
-    background: #f3f7fa;
+    background: var(--color-surface-raised);
     border-left-color: var(--primary-dark);
 }
 
@@ -101,7 +101,7 @@
 .service-tag {
     display: inline-block;
     padding: 3px 10px;
-    background: rgba(37, 99, 235, 0.08);
+    background: var(--color-primary-soft);
     color: var(--primary-color);
     border-radius: 20px;
     font-size: 0.78rem;
@@ -120,7 +120,7 @@
     border: none;
     border-radius: 6px;
     background: var(--primary-color);
-    color: white;
+    color: var(--color-primary-contrast);
     cursor: pointer;
     font-size: 0.85rem;
     font-weight: 500;
@@ -160,7 +160,7 @@
 }
 
 .load-more-btn:hover {
-    background: rgba(37, 99, 235, 0.05);
+    background: var(--color-primary-soft);
     border-color: var(--primary-color);
     transform: none;
 }

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'community-v5';
+const CACHE_NAME = 'community-v6';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
     '/css/styles.css',
     '/css/dashboard.css',
     '/css/resources.css',
+    '/js/theme.js',
     '/js/utils.js',
     '/js/app.js',
     '/js/chat.js',
