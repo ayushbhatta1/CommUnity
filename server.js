@@ -54,10 +54,10 @@ function resetRateLimits() {
     rateLimits.clear();
 }
 
-app.use('/api', (req, res, next) => {
-    const write = req.method === 'POST' || req.method === 'PUT';
-    const limit = write ? RATE_LIMIT_WRITE : RATE_LIMIT_READ;
-    const key = `${req.ip}|${write ? 'write' : 'read'}`;
+const RATE_LIMIT_LOCATED = Number(process.env.RATE_LIMIT_LOCATED) || 30;
+
+// Count one request against key; sends 429 and returns true when over the limit
+function overLimit(key, limit, res) {
     const now = Date.now();
 
     if (rateLimits.size > 5000) {
@@ -72,8 +72,16 @@ app.use('/api', (req, res, next) => {
     entry.count++;
     if (entry.count > limit) {
         res.set('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
-        return res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
+        res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
+        return true;
     }
+    return false;
+}
+
+app.use('/api', (req, res, next) => {
+    const write = req.method === 'POST' || req.method === 'PUT';
+    const limit = write ? RATE_LIMIT_WRITE : RATE_LIMIT_READ;
+    if (overLimit(`${req.ip}|${write ? 'write' : 'read'}`, limit, res)) return;
     next();
 });
 
@@ -153,6 +161,12 @@ const overpassCache = new Map();
 const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 const CACHE_MAX_ENTRIES = 500;
 const OVERPASS_TIMEOUT_MS = 30 * 1000;
+// At most this many upstream requests at once; identical searches share one request
+const OVERPASS_MAX_CONCURRENT = 4;
+const overpassInFlight = new Map(); // cacheKey -> promise
+let overpassActive = 0;
+
+class OverpassBusyError extends Error {}
 
 async function queryOverpass(lat, lng, radiusMeters) {
     // Cache by hundredths of a degree.
@@ -165,6 +179,20 @@ async function queryOverpass(lat, lng, radiusMeters) {
         return cached.data;
     }
 
+    const pending = overpassInFlight.get(cacheKey);
+    if (pending) return pending;
+    if (overpassActive >= OVERPASS_MAX_CONCURRENT) throw new OverpassBusyError('Overpass busy');
+
+    overpassActive++;
+    const promise = fetchOverpass(rLat, rLng, radiusMeters, cacheKey).finally(() => {
+        overpassActive--;
+        overpassInFlight.delete(cacheKey);
+    });
+    overpassInFlight.set(cacheKey, promise);
+    return promise;
+}
+
+async function fetchOverpass(rLat, rLng, radiusMeters, cacheKey) {
     const query = `
         [out:json][timeout:25];
         (
@@ -247,6 +275,7 @@ app.get('/api/resources', async (req, res) => {
 
     // If location provided, query Overpass for real data
     if (hasLocation) {
+        if (overLimit(`${req.ip}|located`, RATE_LIMIT_LOCATED, res)) return;
         try {
             const radiusMeters = clampRadius(radius);
             const elements = await queryOverpass(latNum, lngNum, radiusMeters);
@@ -254,7 +283,8 @@ app.get('/api/resources', async (req, res) => {
             if (type) results = results.filter(r => r.type === type);
             results.sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance));
             return res.set('X-Resource-Source', 'openstreetmap').json(results);
-        } catch {
+        } catch (err) {
+            if (err instanceof OverpassBusyError) res.set('Retry-After', '5');
             return res.status(503).json({ error: 'Live resource listings are temporarily unavailable.' });
         }
     }

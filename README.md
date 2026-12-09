@@ -36,6 +36,7 @@ The application is licensed under the [MIT License](LICENSE). Map data © [OpenS
 
 - The server sends a Content Security Policy and other security headers on every response, and does not use inline scripts.
 - API requests are rate limited per IP: 120 reads and 20 writes per minute by default. Set `RATE_LIMIT_READ` and `RATE_LIMIT_WRITE` to change them.
+- Located resource searches are limited to 30 per minute per IP (`RATE_LIMIT_LOCATED`). At most 4 Overpass requests run at once; identical searches share one, and extra ones get 503 with `Retry-After`.
 - JSON bodies are capped at 20 KB.
 
 ## Design and accessibility
