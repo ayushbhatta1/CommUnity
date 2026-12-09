@@ -26,7 +26,10 @@ The jobs and community pages use demonstration data. Posts and messages are held
 ## Development
 
 - `npm test` runs the Node test suite.
+- `npm run lint` lints the browser scripts, server, service worker, tests and scripts.
 - `npm run build` builds CSS and JavaScript assets.
+- `node scripts/check-contrast.js` checks that the colour tokens meet WCAG AA in both themes.
+- CI (`.github/workflows/tests.yml`) runs `npm ci` and all four checks above on Node 22 and 24, with read-only repository permissions. `package.json` requires Node 22 or newer.
 - `npm audit --omit=dev` checks the production dependency tree.
 - `server.js` handles API requests and static files. The resource finder lives in `pages/resources.html`, `js/resources.js`, `js/maps.js` and `css/resources.css`.
 
@@ -36,7 +39,7 @@ The application is licensed under the [MIT License](LICENSE). Map data © [OpenS
 
 - The server sends a Content Security Policy and other security headers on every response, and does not use inline scripts.
 - API requests are rate limited per IP: 120 reads and 20 writes per minute by default. Set `RATE_LIMIT_READ` and `RATE_LIMIT_WRITE` to change them.
-- Located resource searches are limited to 30 per minute per IP (`RATE_LIMIT_LOCATED`). At most 4 Overpass requests run at once; identical searches share one, and extra ones get 503 with `Retry-After`.
+- Located resource searches that miss the server cache are limited to 30 per minute per IP (`RATE_LIMIT_LOCATED`); cached results don't count. At most 4 Overpass requests run at once; identical searches share one, and extra ones get 503 with `Retry-After`.
 - JSON bodies are capped at 20 KB.
 
 ## Design and accessibility
