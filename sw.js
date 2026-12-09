@@ -1,4 +1,4 @@
-const CACHE_NAME = 'community-v6';
+const CACHE_NAME = 'community-v7';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',

@@ -62,8 +62,95 @@ function showSuccess(message) {
     createNotification(message, 'success');
 }
 
+// ---------------------------------------------------------------------------
+// Loading / empty / error states
+// ---------------------------------------------------------------------------
+
+const RATE_LIMIT_MESSAGE = "You're doing that a lot. Please wait a minute and try again.";
+
+// Plain-language message for a failed API call. `status` is undefined for network errors.
+function messageForStatus(status, fallback) {
+    if (status === 429) return RATE_LIMIT_MESSAGE;
+    if (status === undefined && typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return "You're offline. Check your internet connection and try again.";
+    }
+    return fallback || 'Something went wrong. Please try again.';
+}
+
+// Error carrying the HTTP status, so callers can pick the right message
+function httpError(response) {
+    const error = new Error(`HTTP ${response.status}`);
+    error.status = response.status;
+    return error;
+}
+
+const STATE_ICONS = {
+    empty: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    error: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>'
+};
+
+// Pure: returns the markup for a state. All text is escaped.
+function buildStateMarkup({ type, title, message, actionLabel } = {}) {
+    if (type === 'loading') {
+        const card = '<div class="skeleton-card" aria-hidden="true">' +
+            '<span class="skeleton-line skeleton-line-title"></span>' +
+            '<span class="skeleton-line"></span>' +
+            '<span class="skeleton-line skeleton-line-short"></span></div>';
+        return `<div class="state state-loading"><p class="sr-only">${escapeHTML(title || 'Loading…')}</p>${card.repeat(3)}</div>`;
+    }
+    const kind = type === 'error' ? 'error' : 'empty';
+    const icon = `<svg class="state-icon" aria-hidden="true" focusable="false" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${STATE_ICONS[kind]}</svg>`;
+    return `<div class="state state-${kind}">${icon}` +
+        (title ? `<p class="state-title">${escapeHTML(title)}</p>` : '') +
+        (message ? `<p class="state-message">${escapeHTML(message)}</p>` : '') +
+        (actionLabel ? `<button type="button" class="state-action">${escapeHTML(actionLabel)}</button>` : '') +
+        '</div>';
+}
+
+// Render a state into a container and wire its action button
+function renderState(container, options = {}) {
+    if (!container) return;
+    container.innerHTML = buildStateMarkup(options);
+    container.setAttribute('aria-busy', String(options.type === 'loading'));
+    const action = container.querySelector('.state-action');
+    if (action && typeof options.onAction === 'function') {
+        action.addEventListener('click', options.onAction);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Offline banner
+// ---------------------------------------------------------------------------
+function initOfflineBanner() {
+    const banner = document.createElement('div');
+    banner.className = 'offline-banner';
+    banner.setAttribute('role', 'status');
+    banner.textContent = "You're offline. Showing saved pages, so some information may be out of date.";
+    const update = () => { banner.hidden = navigator.onLine !== false; };
+    update();
+    const main = document.querySelector('main');
+    if (main) main.before(banner);
+    else document.body.prepend(banner);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+}
+
 // Expose globally for all scripts
-window.escapeHTML = escapeHTML;
-window.debounce = debounce;
-window.showError = showError;
-window.showSuccess = showSuccess;
+if (typeof window !== 'undefined') {
+    window.escapeHTML = escapeHTML;
+    window.debounce = debounce;
+    window.showError = showError;
+    window.showSuccess = showSuccess;
+    window.renderState = renderState;
+    window.buildStateMarkup = buildStateMarkup;
+    window.messageForStatus = messageForStatus;
+    window.httpError = httpError;
+    window.RATE_LIMIT_MESSAGE = RATE_LIMIT_MESSAGE;
+    document.addEventListener('DOMContentLoaded', initOfflineBanner);
+}
+
+// Node (tests)
+/* global module */
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { escapeHTML, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
+}

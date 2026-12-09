@@ -171,10 +171,10 @@ function showCreatePostModal() {
                 showSuccess('Post created successfully!');
                 loadPosts();
             } else {
-                showError('Failed to create post. Please try again.');
+                showError(messageForStatus(response.status, 'Failed to create post. Please try again.'));
             }
         } catch (error) {
-            showError('Failed to create post. Please try again.');
+            showError(messageForStatus(undefined, 'Failed to create post. Please try again.'));
         }
     });
 
@@ -187,18 +187,22 @@ function showCreatePostModal() {
 // Data Loading Functions
 async function loadPosts() {
     const container = document.getElementById('posts-list');
-    container?.setAttribute('aria-busy', 'true');
+    renderState(container, { type: 'loading', title: 'Loading posts…' });
     try {
         const response = await fetch('/api/posts');
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw httpError(response);
         const data = await response.json();
         state.posts = data;
         displayPosts(data);
     } catch (error) {
         console.error('Error loading posts:', error);
-        showError('Failed to load posts. Please try again.');
-    } finally {
-        container?.setAttribute('aria-busy', 'false');
+        renderState(container, {
+            type: 'error',
+            title: 'Posts didn\'t load',
+            message: messageForStatus(error.status, 'We couldn\'t load community posts. Check your connection and try again.'),
+            actionLabel: 'Retry',
+            onAction: loadPosts
+        });
     }
 }
 
@@ -208,10 +212,17 @@ function displayPosts(posts) {
     if (!container) return;
 
     if (!posts || posts.length === 0) {
-        container.innerHTML = '<p style="text-align:center; color:var(--text-light); padding:2rem;">No posts yet. Be the first to share!</p>';
+        renderState(container, {
+            type: 'empty',
+            title: 'No posts yet',
+            message: 'Be the first to share something with the community.',
+            actionLabel: 'Create a post',
+            onAction: showCreatePostModal
+        });
         return;
     }
 
+    container.setAttribute('aria-busy', 'false');
     container.innerHTML = posts.map(post => `
         <article class="post-card">
             <div class="post-header">

@@ -80,7 +80,7 @@ async function searchNearbyResources(query) {
         radius: mapsState.searchRadius
     });
     const response = await fetch(`/api/resources?${params}`);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) throw httpError(response);
     const allResources = await response.json();
 
     return allResources.filter(resource =>
@@ -201,6 +201,20 @@ async function geocodeAddress(query) {
     return results[0];
 }
 
+// Explain a geolocation failure in the results area and point to the city/zip box
+function showLocationProblem(denied) {
+    const input = document.getElementById('location-search');
+    renderState(document.getElementById('resource-state'), {
+        type: 'error',
+        title: denied ? 'Location access is turned off' : 'We couldn\'t find your location',
+        message: denied
+            ? 'Type your city or zip code in the box above instead. To use your location, allow location access for this site in your browser settings, then try again.'
+            : 'Type your city or zip code in the box above instead, or try again in a moment.',
+        actionLabel: 'Enter a city or zip code',
+        onAction: () => input?.focus()
+    });
+}
+
 // Setup location search bar and "Use My Location" button
 function setupLocationSearch() {
     const input = document.getElementById('location-search');
@@ -254,14 +268,14 @@ function setupLocationSearch() {
                     },
                     (error) => {
                         console.error('Error getting location:', error);
-                        showError('Unable to get your location. Please enable location services.');
+                        showLocationProblem(error.code === 1); // 1 = PERMISSION_DENIED
                         myLocBtn.disabled = false;
                         myLocBtn.textContent = 'Use My Location';
                     },
                     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                 );
             } else {
-                showError('Geolocation is not supported by your browser.');
+                showLocationProblem(false);
                 myLocBtn.disabled = false;
                 myLocBtn.textContent = 'Use My Location';
             }

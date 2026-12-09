@@ -15,13 +15,13 @@ async function loadUserProfile() {
 
     try {
         const response = await fetch('/api/user/profile');
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw httpError(response);
         profileData = await response.json();
         populateProfileUI();
     } catch (error) {
         console.error('Error loading profile:', error);
         if (userName) userName.textContent = 'Error loading profile';
-        showError('Failed to load profile. Please try again.');
+        showError(messageForStatus(error.status, 'Failed to load profile. Please try again.'));
     }
 }
 
@@ -106,14 +106,14 @@ async function handleProfileUpdate(event) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(updates)
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw httpError(response);
 
         profileData = await response.json();
         populateProfileUI();
         showSuccess('Profile updated successfully');
     } catch (error) {
         console.error('Error updating profile:', error);
-        showError('Failed to update profile');
+        showError(messageForStatus(error.status, 'Failed to update profile. Please try again.'));
     }
 }
 

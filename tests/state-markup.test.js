@@ -1,0 +1,37 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE } = require('../js/utils');
+
+test('loading state renders three skeleton cards and a screen-reader label', () => {
+    const html = buildStateMarkup({ type: 'loading', title: 'Loading jobs…' });
+    assert.equal(html.match(/class="skeleton-card"/g).length, 3);
+    assert.match(html, /<p class="sr-only">Loading jobs…<\/p>/);
+    assert.doesNotMatch(html, /<button/);
+});
+
+test('empty and error states escape all text', () => {
+    const html = buildStateMarkup({
+        type: 'error',
+        title: '<img src=x onerror=alert(1)>',
+        message: 'Tom & "Jerry"',
+        actionLabel: '<b>Retry</b>'
+    });
+    assert.match(html, /class="state state-error"/);
+    assert.ok(!html.includes('<img'));
+    assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+    assert.ok(html.includes('Tom &amp; &quot;Jerry&quot;'));
+    assert.ok(html.includes('<button type="button" class="state-action">&lt;b&gt;Retry&lt;/b&gt;</button>'));
+});
+
+test('empty state without an action has no button', () => {
+    const html = buildStateMarkup({ type: 'empty', title: 'No posts yet', message: 'Be the first.' });
+    assert.match(html, /class="state state-empty"/);
+    assert.match(html, /<p class="state-title">No posts yet<\/p>/);
+    assert.doesNotMatch(html, /<button/);
+});
+
+test('429 responses get the rate-limit message', () => {
+    assert.equal(messageForStatus(429, 'fallback'), RATE_LIMIT_MESSAGE);
+    assert.equal(RATE_LIMIT_MESSAGE, "You're doing that a lot. Please wait a minute and try again.");
+    assert.equal(messageForStatus(500, 'fallback'), 'fallback');
+});

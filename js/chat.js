@@ -25,15 +25,23 @@ async function initChat() {
 
 // Load messages from API
 async function loadMessagesFromAPI() {
+    const chatMessages = document.getElementById('chat-messages');
+    renderState(chatMessages, { type: 'loading', title: 'Loading messages…' });
     try {
         const response = await fetch('/api/messages');
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw httpError(response);
         const data = await response.json();
         chatState.messages = data;
         displayMessages();
     } catch (error) {
         console.error('Error loading messages:', error);
-        showError('Failed to load messages. Please try again.');
+        renderState(chatMessages, {
+            type: 'error',
+            title: 'Messages didn\'t load',
+            message: messageForStatus(error.status, 'We couldn\'t load the chat. Check your connection and try again.'),
+            actionLabel: 'Retry',
+            onAction: loadMessagesFromAPI
+        });
     }
 }
 
@@ -54,7 +62,7 @@ async function handleSendMessage() {
                 content: content
             })
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw httpError(response);
 
         const newMessage = await response.json();
         chatState.messages.push(newMessage);
@@ -66,7 +74,7 @@ async function handleSendMessage() {
         chatMessages.scrollTop = chatMessages.scrollHeight;
     } catch (error) {
         console.error('Error sending message:', error);
-        showError('Failed to send message. Please try again.');
+        showError(messageForStatus(error.status, 'Failed to send message. Please try again.'));
     }
 }
 
@@ -76,6 +84,16 @@ function displayMessages() {
     if (!chatMessages) return;
 
     chatMessages.innerHTML = '';
+    chatMessages.setAttribute('aria-busy', 'false');
+
+    if (chatState.messages.length === 0) {
+        renderState(chatMessages, {
+            type: 'empty',
+            title: 'No messages yet',
+            message: 'Say hello to start the conversation.'
+        });
+        return;
+    }
 
     chatState.messages.forEach(message => {
         const messageElement = document.createElement('div');

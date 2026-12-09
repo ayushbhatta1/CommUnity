@@ -43,7 +43,11 @@
         "displayResourceResults": "readonly",
         "initMapImplementation": "readonly",
         "loadPosts": "readonly",
-        "populateResources": "readonly"
+        "populateResources": "readonly",
+        "renderState": "readonly",
+        "messageForStatus": "readonly",
+        "httpError": "readonly",
+        "RATE_LIMIT_MESSAGE": "readonly"
     },
     "rules": {
         "no-redeclare": [
