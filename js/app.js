@@ -79,7 +79,10 @@ function navigateTo(page) {
 
 function updateActiveNavItem() {
     document.querySelectorAll('.nav-item').forEach(item => {
-        item.classList.toggle('active', item.dataset.page === state.currentPage);
+        const current = item.dataset.page === state.currentPage;
+        item.classList.toggle('active', current);
+        if (current) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
     });
 }
 
@@ -183,6 +186,8 @@ function showCreatePostModal() {
 
 // Data Loading Functions
 async function loadPosts() {
+    const container = document.getElementById('posts-list');
+    container?.setAttribute('aria-busy', 'true');
     try {
         const response = await fetch('/api/posts');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -192,6 +197,8 @@ async function loadPosts() {
     } catch (error) {
         console.error('Error loading posts:', error);
         showError('Failed to load posts. Please try again.');
+    } finally {
+        container?.setAttribute('aria-busy', 'false');
     }
 }
 
@@ -206,7 +213,7 @@ function displayPosts(posts) {
     }
 
     container.innerHTML = posts.map(post => `
-        <div class="post-card" role="article">
+        <article class="post-card">
             <div class="post-header">
                 <div class="post-avatar" aria-hidden="true">${escapeHTML(post.author[0])}</div>
                 <div>
@@ -216,11 +223,11 @@ function displayPosts(posts) {
             </div>
             <div class="post-content">${escapeHTML(post.content)}</div>
             <div class="post-actions">
-                <button class="post-action-btn" aria-label="Like post">&#128077; ${post.likes}</button>
-                <button class="post-action-btn" aria-label="Comment on post">&#128172; ${post.comments}</button>
-                <button class="post-action-btn" aria-label="Share post">&#128260; Share</button>
+                <button type="button" class="post-action-btn"><span aria-hidden="true">&#128077;</span> ${Number(post.likes) || 0}<span class="sr-only"> likes, like this post</span></button>
+                <button type="button" class="post-action-btn"><span aria-hidden="true">&#128172;</span> ${Number(post.comments) || 0}<span class="sr-only"> comments, comment on this post</span></button>
+                <button type="button" class="post-action-btn"><span aria-hidden="true">&#128260;</span> Share</button>
             </div>
-        </div>
+        </article>
     `).join('');
 }
 

@@ -65,6 +65,8 @@ async function populateResources() {
     const status = document.getElementById('results-status');
     const retry = document.getElementById('retry-listings');
     const search = document.getElementById('resource-search').value.trim().toLowerCase();
+    const region = document.querySelector('.results-section');
+    region?.setAttribute('aria-busy', 'true');
     retry.hidden = true;
     status.textContent = 'Loading listings…';
     renderListings([], false);
@@ -94,6 +96,8 @@ async function populateResources() {
         if (controller.signal.aborted) return;
         status.textContent = 'The directory could not load. Check your connection and try again.';
         retry.hidden = false;
+    } finally {
+        if (pendingSearch === controller) region?.setAttribute('aria-busy', 'false');
     }
 }
 
