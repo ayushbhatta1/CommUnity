@@ -31,7 +31,7 @@
         <main id="main" class="main-content" tabindex="-1">
             <div class="page-header">
                 <h1>Your Profile</h1>
-                <p>Your details on this device</p>
+                <p>Your account and saved places</p>
             </div>
 
             <div class="profile-container">
@@ -43,14 +43,24 @@
                         </div>
                         <div class="profile-details">
                             <h2 id="user-name">Guest</h2>
-                            <p id="profile-note">Sign-in isn't available in this demo, so your profile stays on this device.</p>
+                            <p id="profile-note">Sign in to post updates and send private messages.</p>
                         </div>
                     </div>
                 </section>
 
+                <section class="account-panel" id="member-access" aria-labelledby="access-heading">
+                    <h2 id="access-heading">Member access</h2>
+                    <form class="member-form" id="member-form">
+                        <label>Handle <input id="member-handle" required pattern="[A-Za-z0-9_]{3,32}" minlength="3" maxlength="32" autocomplete="username" autocapitalize="none"></label>
+                        <label>Password <input id="member-password" required type="password" minlength="12" maxlength="128" autocomplete="current-password"></label>
+                        <p>Choose a handle of 3–32 letters, numbers or underscores and a password of at least 12 characters.</p>
+                        <div class="member-actions"><button value="login" type="submit">Sign in</button><button value="register" type="submit">Create account</button></div>
+                    </form>
+                    <p role="status" id="access-status"></p>
+                </section>
                 <!-- Settings -->
-                <section class="settings-section" aria-labelledby="settings-heading">
-                    <h2 id="settings-heading">Settings</h2>
+                <section hidden id="member-settings" class="settings-section" aria-labelledby="settings-heading">
+                    <h2 id="settings-heading">Account settings</h2>
                     <form class="settings-form" id="settings-form" novalidate>
                         <div class="form-group">
                             <div class="input-group">
@@ -60,20 +70,21 @@
                         </div>
                         <button type="submit" class="save-settings-btn">Save Changes</button>
                     </form>
+                    <button type="button" id="sign-out">Sign out</button>
                 </section>
 
                 <!-- Saved places -->
                 <section class="saved-places" aria-labelledby="saved-places-heading">
-                    <h2 id="saved-places-heading" tabindex="-1">Saved places</h2>
+                    <h2 id="saved-places-heading" tabindex="-1">Places saved on this device</h2>
                     <p id="saved-places-status" class="sr-only" role="status" aria-atomic="true"></p>
                     <div id="saved-places-list"></div>
                 </section>
 
                 <!-- Account Actions -->
                 <section class="account-actions" aria-labelledby="account-heading">
-                    <h2 id="account-heading">Account Actions</h2>
+                    <h2 id="account-heading">Device data</h2>
                     <div class="action-buttons">
-                        <button type="button" class="export-data-btn">Export My Data</button>
+                        <button type="button" class="export-data-btn">Export device data</button>
                         <button type="button" class="clear-data-btn">Clear my data from this device</button>
                     </div>
                 </section>

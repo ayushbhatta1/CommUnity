@@ -2,7 +2,8 @@ const express = require('express');
 const path = require('path');
 const dotenv = require('dotenv');
 const fs = require('fs');
-const crypto = require('crypto');
+const { memberRoutes } = require('./members');
+const mockData = require('./data/mockData');
 
 // Load environment variables
 dotenv.config();
@@ -262,12 +263,6 @@ function annualSalary(salary) {
     return /hour|hr/i.test(salary) ? value * 2080 : value;
 }
 
-const MAX_TEXT_LENGTH = 2000;
-function tooLong(...values) {
-    return values.some(v => typeof v !== 'string' || v.length > MAX_TEXT_LENGTH);
-}
-const mockData = require('./data/mockData');
-
 // GET /api/resources
 app.get('/api/resources', async (req, res) => {
     const { lat, lng, radius, type } = req.query;
@@ -321,82 +316,9 @@ app.get('/api/jobs', (req, res) => {
     res.json(results);
 });
 
-// Posts and messages live in memory: keep only the newest MAX_STORED of each
-const MAX_STORED = 200;
-const DEFAULT_LIMIT = 50;
-function parseLimit(limit) {
-    const n = Number(limit);
-    if (!Number.isInteger(n) || n <= 0) return DEFAULT_LIMIT;
-    return Math.min(n, MAX_STORED);
-}
-
-// GET /api/posts (newest first)
-app.get('/api/posts', (req, res) => {
-    res.json(mockData.posts.slice(0, parseLimit(req.query.limit)));
-});
-
-// Names are unverified (there is no sign-in): only an optional display name is accepted.
-const MAX_NAME_LENGTH = 40;
-function displayName(name) {
-    if (name === undefined || name === null) return 'Guest';
-    if (typeof name !== 'string' || name.trim().length > MAX_NAME_LENGTH) return null;
-    return name.trim() || 'Guest';
-}
-
-// POST /api/posts
-app.post('/api/posts', (req, res) => {
-    const { content } = req.body;
-    const author = displayName(req.body.author);
-    if (author === null) {
-        return res.status(400).json({ error: `author must be text under ${MAX_NAME_LENGTH} characters` });
-    }
-    if (!content) {
-        return res.status(400).json({ error: 'content is required' });
-    }
-    if (tooLong(content)) {
-        return res.status(400).json({ error: `content must be text under ${MAX_TEXT_LENGTH} characters` });
-    }
-    const newPost = {
-        id: crypto.randomUUID(),
-        author,
-        content,
-        date: new Date().toISOString(),
-        likes: 0,
-        comments: 0
-    };
-    mockData.posts.unshift(newPost);
-    mockData.posts.length = Math.min(mockData.posts.length, MAX_STORED);
-    res.status(201).json(newPost);
-});
-
-// GET /api/messages (oldest first, the newest `limit` of them)
-app.get('/api/messages', (req, res) => {
-    res.json(mockData.messages.slice(-parseLimit(req.query.limit)));
-});
-
-// POST /api/messages
-app.post('/api/messages', (req, res) => {
-    const { content } = req.body;
-    const userName = displayName(req.body.userName);
-    if (userName === null) {
-        return res.status(400).json({ error: `userName must be text under ${MAX_NAME_LENGTH} characters` });
-    }
-    if (!content) {
-        return res.status(400).json({ error: 'content is required' });
-    }
-    if (tooLong(content)) {
-        return res.status(400).json({ error: `content must be text under ${MAX_TEXT_LENGTH} characters` });
-    }
-    const newMessage = {
-        id: crypto.randomUUID(),
-        userName,
-        content,
-        timestamp: new Date().toISOString()
-    };
-    mockData.messages.push(newMessage);
-    if (mockData.messages.length > MAX_STORED) mockData.messages.splice(0, mockData.messages.length - MAX_STORED);
-    res.status(201).json(newMessage);
-});
+const databasePath = process.env.COMMUNITY_DB || (require.main === module
+    ? path.join(__dirname, 'var', 'community.sqlite') : ':memory:');
+app.use('/api', memberRoutes(databasePath));
 
 // --- Page Routes ---
 

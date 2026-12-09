@@ -13,6 +13,7 @@
         {
             "files": [
                 "server.js",
+                "members.js",
                 "tests/**",
                 "scripts/**",
                 "webpack.config.js",

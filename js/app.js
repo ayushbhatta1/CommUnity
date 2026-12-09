@@ -121,7 +121,6 @@ function showCreatePostModal() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    author: profileName(),
                     content
                 })
             });
@@ -146,16 +145,18 @@ function showCreatePostModal() {
 }
 
 // Data Loading Functions
-async function loadPosts() {
+async function loadPosts(append = false) {
     const container = document.getElementById('posts-list');
     renderState(container, { type: 'loading', title: 'Loading posts…' });
     setStatusText('posts-status', 'Loading posts…');
     try {
-        const response = await fetch('/api/posts');
+        const before = append && state.posts.length ? '&before=' + state.posts.at(-1).id : '';
+        const response = await fetch('/api/posts?limit=20' + before);
         if (!response.ok) throw httpError(response);
         const data = await response.json();
-        state.posts = data;
-        displayPosts(data);
+        state.posts = append ? [...state.posts, ...data] : data;
+        displayPosts(state.posts);
+        document.getElementById('older-posts').hidden = data.length < 20;
     } catch (error) {
         console.error('Error loading posts:', error);
         setStatusText('posts-status', 'Posts didn\'t load.');
@@ -180,9 +181,7 @@ function displayPosts(posts) {
         renderState(container, {
             type: 'empty',
             title: 'No posts yet',
-            message: 'Be the first to share something with the community.',
-            actionLabel: 'Create a post',
-            onAction: showCreatePostModal
+            message: 'Members can share local updates here.'
         });
         return;
     }
@@ -193,7 +192,7 @@ function displayPosts(posts) {
             <div class="post-header">
                 <div class="post-avatar" aria-hidden="true">${escapeHTML(post.author[0])}</div>
                 <div>
-                    <h3>${escapeHTML(post.author)}</h3>
+                    <h3>${escapeHTML(post.author)}</h3><span>@${escapeHTML(post.handle)}</span>
                     <span class="post-time">${new Date(post.date).toLocaleDateString()}</span>
                 </div>
             </div>
