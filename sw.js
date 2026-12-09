@@ -1,7 +1,6 @@
 const CACHE_NAME = 'community-v7';
 const ASSETS_TO_CACHE = [
     '/',
-    '/index.html',
     '/css/styles.css',
     '/css/dashboard.css',
     '/css/resources.css',
@@ -78,7 +77,7 @@ self.addEventListener('fetch', (event) => {
             .catch(() => caches.match(request).then((cached) => {
                 if (cached) return cached;
                 // Offline page load: fall back to the cached app shell
-                if (request.mode === 'navigate') return caches.match('/index.html');
+                if (request.mode === 'navigate') return caches.match('/');
                 return Response.error();
             }))
     );

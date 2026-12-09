@@ -177,3 +177,21 @@ test('posts and messages are capped at 200 and GET honours ?limit', async () => 
         resetRateLimits();
     }
 });
+
+test('every service worker precache path is served', async () => {
+    resetRateLimits();
+    const server = await listen();
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+        const src = require('fs').readFileSync(require('path').join(__dirname, '../sw.js'), 'utf8');
+        const list = src.match(/ASSETS_TO_CACHE = \[([\s\S]*?)\]/)[1].match(/'[^']+'/g).map(s => s.slice(1, -1));
+        assert.ok(list.length > 5);
+        for (const p of list) {
+            const res = await fetch(base + p);
+            assert.strictEqual(res.status, 200, p);
+        }
+    } finally {
+        server.close();
+        resetRateLimits();
+    }
+});
