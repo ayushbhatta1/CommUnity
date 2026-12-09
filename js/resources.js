@@ -47,9 +47,11 @@ function renderListings(resources, isSample) {
             more.textContent = `Show ${items.length - RESOURCES_PER_CATEGORY} more`;
             more.addEventListener('click', () => {
                 more.remove();
-                for (const resource of items.slice(RESOURCES_PER_CATEGORY)) {
-                    container.append(createResourceItem(resource, isSample));
-                }
+                const shown = items.slice(RESOURCES_PER_CATEGORY).map(resource => createResourceItem(resource, isSample));
+                container.append(...shown);
+                // The button is gone; move focus to the first new item so it isn't dropped to <body>
+                shown[0].setAttribute('tabindex', '-1');
+                shown[0].focus();
             });
             container.append(more);
         }
