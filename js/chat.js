@@ -36,10 +36,12 @@ async function initChat() {
     const sendButton = document.getElementById('send-message');
 
     sendButton?.addEventListener('click', handleSendMessage);
-    messageInput?.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            handleSendMessage();
-        }
+    // keydown, not keypress; skip Enter while an IME is composing. Shift+Enter keeps a newline in a textarea.
+    messageInput?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+        if (e.shiftKey && messageInput.tagName === 'TEXTAREA') return;
+        e.preventDefault();
+        handleSendMessage();
     });
 
     await loadMessagesFromAPI();
@@ -88,24 +90,45 @@ async function handleSendMessage() {
         const newMessage = await response.json();
         rememberSentId(newMessage.id);
         chatState.messages.push(newMessage);
-        displayMessages();
+        appendMessage(newMessage);
 
         messageInput.value = '';
-
-        const chatMessages = document.getElementById('chat-messages');
-        chatMessages.scrollTop = chatMessages.scrollHeight;
     } catch (error) {
         console.error('Error sending message:', error);
         showError(messageForStatus(error.status, 'Failed to send message. Please try again.'));
     }
 }
 
-// Display messages in the chat
+// Build one message element; own messages get a screen-reader "You:" prefix
+function createMessageElement(message, own) {
+    const messageElement = document.createElement('div');
+    messageElement.className = own ? 'message own-message' : 'message';
+    const timestamp = new Date(message.timestamp).toLocaleTimeString();
+    messageElement.innerHTML = `
+        <div class="message-header">
+            ${own ? '<span class="sr-only">You: </span>' : ''}<span class="user-name">${escapeHTML(message.userName)}</span>
+            <span class="timestamp">${escapeHTML(timestamp)}</span>
+        </div>
+        <div class="message-content">${escapeHTML(message.content)}</div>
+    `;
+    return messageElement;
+}
+
+// Add one new message to the log without re-rendering the rest, so screen readers announce only it
+function appendMessage(message) {
+    const chatMessages = document.getElementById('chat-messages');
+    if (!chatMessages) return;
+    if (!chatMessages.querySelector('.message')) chatMessages.replaceChildren(); // drop the empty state
+    chatMessages.appendChild(createMessageElement(message, getSentIds().includes(message.id)));
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Render the full message list (initial load)
 function displayMessages() {
     const chatMessages = document.getElementById('chat-messages');
     if (!chatMessages) return;
 
-    chatMessages.innerHTML = '';
+    chatMessages.replaceChildren();
     chatMessages.setAttribute('aria-busy', 'false');
 
     if (chatState.messages.length === 0) {
@@ -119,20 +142,7 @@ function displayMessages() {
 
     const sentIds = new Set(getSentIds());
     chatState.messages.forEach(message => {
-        const messageElement = document.createElement('div');
-        messageElement.className = `message ${sentIds.has(message.id) ? 'own-message' : ''}`;
-
-        const timestamp = new Date(message.timestamp).toLocaleTimeString();
-
-        messageElement.innerHTML = `
-            <div class="message-header">
-                <span class="user-name">${escapeHTML(message.userName)}</span>
-                <span class="timestamp">${timestamp}</span>
-            </div>
-            <div class="message-content">${escapeHTML(message.content)}</div>
-        `;
-
-        chatMessages.appendChild(messageElement);
+        chatMessages.appendChild(createMessageElement(message, sentIds.has(message.id)));
     });
 
     chatMessages.scrollTop = chatMessages.scrollHeight;
