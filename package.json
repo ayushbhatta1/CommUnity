@@ -22,7 +22,7 @@
   ],
   "author": "Aayush Bhatta",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "license": "MIT",
   "devDependencies": {
