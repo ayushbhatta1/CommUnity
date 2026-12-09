@@ -1,23 +1,20 @@
-# CommUnity Features and Resources
+# CommUnity Features
 
-## Features
+See [README.md](README.md) for setup, architecture and limits.
 
-- 🧭 **Local Resource Finder**: Find nearby services using AI/NLP + Google Maps  
-- 💼 **Job & Skills Assistant**: Matches users to job listings and training programs  
-- 🍖 **Food & Housing**: Matches and shows users food banks and housing assistance centers  
-- 💬 **AI Chat Assistant**: Get guidance and support through an AI-powered chatbot  
-- 👥 **Community Posts**: Share and connect with others in the community  
+## What the app does
 
-## Community Support Resources
+- **Resource finder**: search food, housing, health, employment and clothing services near a city, ZIP code or your device location. Listings come live from OpenStreetMap through the Overpass API and appear on a Leaflet map with OpenStreetMap tiles and in a list. Before a location is set, labelled example listings are shown.
+- **Saved places**: save a listing from the finder. Saved places are listed on the profile page, stay on this device and can be removed.
+- **Community board**: read and create posts on a shared board.
+- **Message board**: one shared message board for everyone using the server. Names are unverified because there is no sign-in.
+- **Job listings (demo)**: fictional job listings that can be filtered by type and sorted by date or salary.
+- **Profile on this device**: a display name used on posts and messages, with Export and Clear data actions. There is no server account.
+- **Light and dark themes**: follow the device setting, with a header toggle that remembers the choice.
+- **Offline support**: a service worker caches pages and assets so they open offline, and a banner says when you're offline.
 
-### Food Bank  
-Access free food supplies through local food banks and community pantries. These organizations offer groceries and meals to those in need and often require minimal registration.
+## Limits
 
-### Housing Assistant Center  
-Find emergency shelters, transitional housing, and affordable housing programs designed to support individuals facing housing insecurity.
-
-### Community Health Center  
-Receive basic healthcare, preventative services, and mental health support at community health centers offering low-cost or free care.
-
-### Training Center for Jobs  
-Discover job training programs and skill development workshops to help improve employment opportunities. 
+- Posts and messages are held in server memory and are lost when the server restarts.
+- Job listings and the example resource listings are fictional.
+- OpenStreetMap coverage varies. Confirm hours and eligibility with each provider.
