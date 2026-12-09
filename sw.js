@@ -1,4 +1,4 @@
-const CACHE_NAME = 'community-v9';
+const CACHE_NAME = 'community-v10';
 const ASSETS_TO_CACHE = [
     '/',
     '/css/styles.css',

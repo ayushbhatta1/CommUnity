@@ -111,11 +111,8 @@ function openModal(modal, titleId) {
     document.body.appendChild(modal);
     modal.querySelector(FOCUSABLE)?.focus();
 
-    const close = () => {
-        modal.remove();
-        if (opener && opener.focus) opener.focus();
-    };
-    modal.addEventListener('keydown', (e) => {
+    // On document while open, so Escape and Tab still work if focus ever leaves the dialog
+    const onKeydown = (e) => {
         if (e.key === 'Escape') {
             e.preventDefault();
             close();
@@ -124,7 +121,10 @@ function openModal(modal, titleId) {
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
             if (!first) return;
-            if (e.shiftKey && document.activeElement === first) {
+            if (!modal.contains(document.activeElement)) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+            } else if (e.shiftKey && document.activeElement === first) {
                 e.preventDefault();
                 last.focus();
             } else if (!e.shiftKey && document.activeElement === last) {
@@ -132,7 +132,13 @@ function openModal(modal, titleId) {
                 first.focus();
             }
         }
-    });
+    };
+    const close = () => {
+        document.removeEventListener('keydown', onKeydown);
+        modal.remove();
+        if (opener && opener.focus) opener.focus();
+    };
+    document.addEventListener('keydown', onKeydown);
     return close;
 }
 
