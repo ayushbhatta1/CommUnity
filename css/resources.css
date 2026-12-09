@@ -99,7 +99,7 @@
     color: var(--color-text-muted);
 }
 
-.resource-item .details span {
+.resource-item .details > span {
     display: flex;
     align-items: center;
     gap: var(--space-2);

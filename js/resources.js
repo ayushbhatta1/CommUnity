@@ -151,15 +151,14 @@ function createResourceItem(resource, isSample) {
     item.setAttribute('role', 'listitem');
 
     const services = resource.services || [];
-    const distanceText = resource.distance ? `&#128205; ${escapeHTML(resource.distance)}` : '';
 
     item.innerHTML = `
         <h4>${escapeHTML(resource.name)}</h4>
         <p>${escapeHTML(resource.address)}</p>
         <div class="details">
-            <span>&#128222; ${escapeHTML(resource.phone)}</span>
-            <span>&#9200; ${escapeHTML(resource.hours)}</span>
-            ${distanceText ? `<span>${distanceText}</span>` : ''}
+            <span>${detailLine('phone', 'Phone', resource.phone || 'Not available')}</span>
+            <span>${detailLine('hours', 'Hours', resource.hours || 'Hours not available')}</span>
+            ${resource.distance ? `<span>${detailLine('place', 'Distance', resource.distance)}</span>` : ''}
         </div>
         ${services.length > 0 ? `
         <div class="services">

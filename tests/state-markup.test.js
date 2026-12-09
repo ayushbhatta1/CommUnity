@@ -35,3 +35,15 @@ test('429 responses get the rate-limit message', () => {
     assert.equal(RATE_LIMIT_MESSAGE, "You're doing that a lot. Please wait a minute and try again.");
     assert.equal(messageForStatus(500, 'fallback'), 'fallback');
 });
+
+test('phone numbers become tel: links and other values stay text', () => {
+    const { telDigits, detailLine } = require('../js/utils');
+    assert.equal(telDigits('(555) 123-4567'), '5551234567');
+    assert.equal(telDigits('+1 415-555-0100; +1 415-555-0101'), '+14155550100');
+    assert.equal(telDigits('Not available'), '');
+    assert.match(detailLine('phone', 'Phone', '(555) 123-4567'), /<a href="tel:5551234567">\(555\) 123-4567<\/a>/);
+    const hours = detailLine('hours', 'Hours', '<b>24/7</b>');
+    assert.match(hours, /aria-hidden="true"/);
+    assert.match(hours, /<span class="detail-label">Hours:<\/span> &lt;b&gt;24\/7&lt;\/b&gt;/);
+    assert.doesNotMatch(detailLine('phone', 'Phone', 'Not available'), /<a /);
+});
