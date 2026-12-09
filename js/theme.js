@@ -31,7 +31,8 @@
     function syncToggles(theme) {
         const dark = theme === 'dark';
         document.querySelectorAll('.theme-toggle').forEach(btn => {
-                    btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+            btn.setAttribute('data-theme', theme);
+            btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
             btn.title = btn.getAttribute('aria-label');
         });
     }

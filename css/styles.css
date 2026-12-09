@@ -315,12 +315,13 @@ a {
     border-color: var(--color-border-strong);
 }
 
+/* data-theme on the button is the active theme (set by js/theme.js); its label says what clicking does */
 .theme-toggle .icon-sun,
-.theme-toggle[aria-pressed="true"] .icon-moon {
+.theme-toggle[data-theme="dark"] .icon-moon {
     display: none;
 }
 
-.theme-toggle[aria-pressed="true"] .icon-sun {
+.theme-toggle[data-theme="dark"] .icon-sun {
     display: block;
 }
 
