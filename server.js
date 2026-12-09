@@ -128,6 +128,8 @@ function osmToResource(element, userLat, userLng) {
 
     return {
         id: String(element.id),
+        // Node and way ids can collide, so clients key saved places by `${osmType}/${id}`
+        osmType: element.type === 'way' ? 'way' : 'node',
         name: tags.name || tags.operator || `${type.charAt(0).toUpperCase() + type.slice(1)} Resource`,
         type,
         description: tags.description || tags['service:description'] || tags.note || `Community ${type} resource`,

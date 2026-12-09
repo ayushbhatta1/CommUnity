@@ -2,7 +2,7 @@
 // Uses only Node's built-in test runner, so it needs no extra packages beyond express/dotenv.
 const test = require('node:test');
 const assert = require('node:assert');
-const { app, annualSalary, clampRadius, classifyOsmElement } = require('../server');
+const { app, annualSalary, clampRadius, classifyOsmElement, osmToResource } = require('../server');
 
 function listen() {
     return new Promise(resolve => {
@@ -72,4 +72,13 @@ test('resources rejects bad coordinates and posts reject huge text', async () =>
     } finally {
         server.close();
     }
+});
+
+test('osmToResource reports the OSM element type so node and way ids stay distinct', () => {
+    const tags = { amenity: 'clinic', name: 'Clinic' };
+    const node = osmToResource({ type: 'node', id: 42, lat: 37.8, lon: -122.3, tags }, 37.8, -122.3);
+    const way = osmToResource({ type: 'way', id: 42, center: { lat: 37.8, lon: -122.3 }, tags }, 37.8, -122.3);
+    assert.strictEqual(node.osmType, 'node');
+    assert.strictEqual(way.osmType, 'way');
+    assert.strictEqual(node.id, way.id);
 });
