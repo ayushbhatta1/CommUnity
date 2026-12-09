@@ -237,8 +237,9 @@ function setupLocationSearch() {
     if (btn && input) {
         const doLocationSearch = async () => {
             const query = input.value.trim();
-            if (!query) return;
-            btn.disabled = true;
+            // The button stays enabled so focus isn't lost; aria-disabled marks the in-flight search
+            if (!query || btn.getAttribute('aria-disabled') === 'true') return;
+            btn.setAttribute('aria-disabled', 'true');
             btn.textContent = '...';
             try {
                 const result = await geocodeAddress(query);
@@ -251,20 +252,27 @@ function setupLocationSearch() {
             } catch (err) {
                 showError('Could not find that location. Try a city name or zip code.');
             } finally {
-                btn.disabled = false;
+                btn.setAttribute('aria-disabled', 'false');
                 btn.textContent = 'Go';
             }
         };
 
         btn.addEventListener('click', doLocationSearch);
         input.addEventListener('keydown', (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
             if (e.key === 'Enter') doLocationSearch();
         });
     }
 
     if (myLocBtn) {
+        const resetMyLocBtn = () => {
+            myLocBtn.setAttribute('aria-disabled', 'false');
+            myLocBtn.textContent = 'Use My Location';
+        };
         myLocBtn.addEventListener('click', () => {
-            myLocBtn.disabled = true;
+            // The button stays enabled so focus isn't lost; aria-disabled marks the in-flight lookup
+            if (myLocBtn.getAttribute('aria-disabled') === 'true') return;
+            myLocBtn.setAttribute('aria-disabled', 'true');
             myLocBtn.textContent = 'Locating...';
             // Use geolocation directly with callbacks to reset button state
             if (navigator.geolocation) {
@@ -276,21 +284,18 @@ function setupLocationSearch() {
                         };
                         setLocation(loc.lat, loc.lng, 'Your Location');
                         showSuccess('Location found! Showing nearby resources.');
-                        myLocBtn.disabled = false;
-                        myLocBtn.textContent = 'Use My Location';
+                        resetMyLocBtn();
                     },
                     (error) => {
                         console.error('Error getting location:', error);
                         showLocationProblem(error.code === 1); // 1 = PERMISSION_DENIED
-                        myLocBtn.disabled = false;
-                        myLocBtn.textContent = 'Use My Location';
+                        resetMyLocBtn();
                     },
                     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                 );
             } else {
                 showLocationProblem(false);
-                myLocBtn.disabled = false;
-                myLocBtn.textContent = 'Use My Location';
+                resetMyLocBtn();
             }
         });
     }
