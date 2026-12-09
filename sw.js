@@ -1,4 +1,4 @@
-const CACHE_NAME = 'community-v7';
+const CACHE_NAME = 'community-v8';
 const ASSETS_TO_CACHE = [
     '/',
     '/css/styles.css',
@@ -82,12 +82,6 @@ self.addEventListener('fetch', (event) => {
     );
 });
 
-self.addEventListener('sync', (event) => {
-    if (event.tag === 'sync-posts') {
-        event.waitUntil(syncPosts());
-    }
-});
-
 // Push Notifications
 self.addEventListener('push', (event) => {
     const options = {
@@ -113,79 +107,3 @@ self.addEventListener('notificationclick', (event) => {
         clients.openWindow('/')
     );
 });
-
-// IndexedDB Helper — returns a wrapper with proper IDB transaction methods
-function openDB() {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.open('community-db', 1);
-
-        request.onerror = () => reject(request.error);
-
-        request.onupgradeneeded = (event) => {
-            const db = event.target.result;
-            if (!db.objectStoreNames.contains('posts')) {
-                db.createObjectStore('posts', { keyPath: 'id' });
-            }
-        };
-
-        request.onsuccess = () => {
-            const db = request.result;
-            // Wrap with helper methods that use proper IDB transactions
-            resolve({
-                getAll(storeName) {
-                    return new Promise((res, rej) => {
-                        const tx = db.transaction(storeName, 'readonly');
-                        const store = tx.objectStore(storeName);
-                        const req = store.getAll();
-                        req.onsuccess = () => res(req.result);
-                        req.onerror = () => rej(req.error);
-                    });
-                },
-                put(storeName, value) {
-                    return new Promise((res, rej) => {
-                        const tx = db.transaction(storeName, 'readwrite');
-                        const store = tx.objectStore(storeName);
-                        const req = store.put(value);
-                        req.onsuccess = () => res(req.result);
-                        req.onerror = () => rej(req.error);
-                    });
-                }
-            });
-        };
-    });
-}
-
-// Sync unsynced posts to the server
-async function syncPosts() {
-    try {
-        const db = await openDB();
-        const posts = await db.getAll('posts');
-
-        for (const post of posts) {
-            if (!post.synced) {
-                await syncPost(post, db);
-            }
-        }
-    } catch (error) {
-        console.error('Error syncing posts:', error);
-    }
-}
-
-async function syncPost(post, db) {
-    try {
-        const response = await fetch('/api/posts', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(post)
-        });
-
-        if (response.ok) {
-            post.synced = true;
-            await db.put('posts', post);
-        }
-    } catch (error) {
-        console.error('Error syncing post:', error);
-    }
-}
