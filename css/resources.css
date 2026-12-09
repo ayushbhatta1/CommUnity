@@ -198,3 +198,26 @@
         gap: 6px;
     }
 }
+
+.directory-feedback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-block: 1rem;
+    padding: .85rem 1rem;
+    border-inline-start: 4px solid var(--primary-color);
+    background: var(--card-background);
+    color: var(--text-color);
+}
+
+.directory-feedback p { margin: 0; }
+.directory-feedback button {
+    padding: .5rem 1rem;
+    border: 1px solid currentColor;
+    border-radius: .4rem;
+    color: var(--primary-color);
+    background: var(--card-background);
+    cursor: pointer;
+}
