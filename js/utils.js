@@ -1,8 +1,7 @@
 // Shared utilities for CommUnity
 
 function escapeHTML(str) {
-    if (typeof str !== 'string') return str;
-    return str
+    return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')

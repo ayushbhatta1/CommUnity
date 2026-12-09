@@ -210,3 +210,13 @@ test('CSP allows only the pinned Leaflet files from unpkg', async () => {
         resetRateLimits();
     }
 });
+
+test('escapeHTML coerces non-strings before escaping', () => {
+    const { escapeHTML } = require('../js/utils');
+    assert.strictEqual(escapeHTML(null), '');
+    assert.strictEqual(escapeHTML(undefined), '');
+    assert.strictEqual(escapeHTML(42), '42');
+    assert.strictEqual(escapeHTML(['<b>', 'x']), '&lt;b&gt;,x');
+    assert.strictEqual(escapeHTML({ toString: () => '<img onerror=x>' }), '&lt;img onerror=x&gt;');
+    assert.strictEqual(escapeHTML(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#039;&amp;&#039;&lt;/a&gt;');
+});
