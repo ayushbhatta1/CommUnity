@@ -422,7 +422,6 @@ app.get('/', (req, res) => {
 app.use('/css', express.static(path.join(__dirname, 'css')));
 app.use('/js', express.static(path.join(__dirname, 'js')));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
-app.use('/data', express.static(path.join(__dirname, 'data')));
 
 // Serve specific root-level public files
 app.get('/sw.js', (req, res) => res.sendFile(path.join(__dirname, 'sw.js')));
