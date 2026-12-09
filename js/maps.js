@@ -4,28 +4,34 @@ const mapsState = window.mapsState = {
     markers: [],
     userLocation: null,
     searchRadius: 5000,
+    // Each type gets a letter and a token-coloured class, so type isn't shown by colour alone
     resourceTypes: {
-        food: { icon: '🍽️', color: '#4CAF50' },
-        housing: { icon: '🏠', color: '#2196F3' },
-        healthcare: { icon: '🏥', color: '#F44336' },
-        education: { icon: '📚', color: '#9C27B0' },
-        employment: { icon: '💼', color: '#FF9800' },
-        clothing: { icon: '👕', color: '#795548' }
+        food: { letter: 'F', label: 'Food' },
+        housing: { letter: 'H', label: 'Housing' },
+        healthcare: { letter: 'M', label: 'Medical' },
+        employment: { letter: 'J', label: 'Jobs and training' },
+        clothing: { letter: 'C', label: 'Clothing' }
     }
 };
 
-// Create a colored circle icon for Leaflet markers
-function createMarkerIcon(color) {
+function resourceTypeInfo(type) {
+    return mapsState.resourceTypes[type] ? { key: type, ...mapsState.resourceTypes[type] } : { key: 'other', letter: '?', label: 'Resource' };
+}
+
+// Read a colour token from the active theme
+function tokenColor(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// Lettered marker; colours come from the theme tokens via the map-marker-* classes
+function createMarkerIcon(resource) {
+    const type = resourceTypeInfo(resource.type);
     return L.divIcon({
-        className: 'custom-marker',
-        html: `<div style="
-            width: 24px; height: 24px; border-radius: 50%;
-            background: ${color}; border: 2px solid #fff;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-        "></div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-        popupAnchor: [0, -14]
+        className: `map-marker map-marker-${type.key}`,
+        html: `<span aria-hidden="true">${type.letter}</span><span class="sr-only">${escapeHTML(type.label)}: ${escapeHTML(resource.name)}</span>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -16]
     });
 }
 
@@ -91,11 +97,11 @@ async function searchNearbyResources(query) {
 
 // Display Resource Results (called from resources.js)
 /* exported displayResourceResults */
-function displayResourceResults(resources) {
+function displayResourceResults(resources, isSample) {
     if (!mapsState.map) return;
     clearMarkers();
     resources.forEach(resource => {
-        const marker = createResourceMarker(resource);
+        const marker = createResourceMarker(resource, isSample);
         mapsState.markers.push(marker);
     });
 
@@ -106,27 +112,27 @@ function displayResourceResults(resources) {
 }
 
 // Create Resource Marker
-function createResourceMarker(resource) {
-    const type = mapsState.resourceTypes[resource.type] || mapsState.resourceTypes.food;
-
+function createResourceMarker(resource, isSample) {
+    const name = String(resource.name || 'Resource');
     const marker = L.marker(
         [resource.location.lat, resource.location.lng],
-        { icon: createMarkerIcon(type.color) }
+        { icon: createMarkerIcon(resource), title: name, alt: name }
     ).addTo(mapsState.map);
 
-    marker.bindPopup(createPopupContent(resource));
+    marker.bindPopup(createPopupContent(resource, isSample));
     return marker;
 }
 
 // Create Popup Content
-function createPopupContent(resource) {
-    const type = mapsState.resourceTypes[resource.type] || mapsState.resourceTypes.food;
+function createPopupContent(resource, isSample) {
+    const type = resourceTypeInfo(resource.type);
     const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${resource.location.lat},${resource.location.lng}`;
 
     const container = document.createElement('div');
     container.innerHTML = `
         <div class="info-window">
-            <h3>${type.icon} ${escapeHTML(resource.name)}</h3>
+            <h3>${escapeHTML(resource.name)}</h3>
+            <p class="info-type">${escapeHTML(type.label)}${isSample ? ' · Example listing' : ''}</p>
             <p>${escapeHTML(resource.description)}</p>
             <div class="info-details">
                 <p>${detailLine('place', 'Address', resource.address)}</p>
@@ -135,11 +141,16 @@ function createPopupContent(resource) {
             </div>
             <div class="info-actions">
                 <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="directions-link">Get Directions</a>
-                <button class="save-btn">Save</button>
+                <button type="button" class="save-btn">Save</button>
             </div>
         </div>
     `;
-    container.querySelector('.save-btn').addEventListener('click', () => mapsSaveResource(resource));
+    if (isSample) {
+        container.querySelector('.info-details').remove();
+        container.querySelector('.info-actions').remove();
+    } else {
+        container.querySelector('.save-btn').addEventListener('click', () => mapsSaveResource(resource));
+    }
     return container;
 }
 
@@ -179,9 +190,9 @@ function setLocation(lat, lng, label) {
     }
     mapsState.locationMarker = L.circleMarker([lat, lng], {
         radius: 10,
-        fillColor: '#0f766e',
+        fillColor: tokenColor('--color-primary'),
         fillOpacity: 1,
-        color: '#FFFFFF',
+        color: tokenColor('--color-surface'),
         weight: 2
     }).addTo(mapsState.map).bindPopup(escapeHTML(label || 'Your Location'));
 

@@ -54,7 +54,7 @@ function renderListings(resources, isSample) {
             container.append(more);
         }
     });
-    displayResourceResults(isSample ? [] : resources);
+    displayResourceResults(resources, isSample);
 }
 
 // Offer a wider search when nothing was found nearby
