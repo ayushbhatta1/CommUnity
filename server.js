@@ -329,30 +329,6 @@ app.post('/api/messages', (req, res) => {
     res.status(201).json(newMessage);
 });
 
-// GET /api/user/profile
-app.get('/api/user/profile', (req, res) => {
-    const user = mockData.users['1'];
-    if (!user) {
-        return res.status(404).json({ error: 'User not found' });
-    }
-    res.json(user);
-});
-
-// PUT /api/user/profile
-app.put('/api/user/profile', (req, res) => {
-    const user = mockData.users['1'];
-    if (!user) {
-        return res.status(404).json({ error: 'User not found' });
-    }
-    const allowed = ['name', 'email', 'phone', 'language', 'notifications', 'visibility'];
-    for (const key of allowed) {
-        if (req.body[key] !== undefined) {
-            user[key] = req.body[key];
-        }
-    }
-    res.json(user);
-});
-
 // --- Page Routes ---
 
 // Handle page routes
