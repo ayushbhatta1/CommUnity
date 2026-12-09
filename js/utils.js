@@ -38,6 +38,28 @@ function profileName() {
     return name || 'Guest';
 }
 
+// Digits for a tel: link (first number only, keeps a leading +), or '' when it isn't a phone number
+function telDigits(phone) {
+    const first = String(phone ?? '').split(/[;,/]/)[0].trim();
+    const digits = first.replace(/[^\d]/g, '');
+    if (digits.length < 7) return '';
+    return (first.startsWith('+') ? '+' : '') + digits;
+}
+
+const DETAIL_ICONS = {
+    place: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    hours: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+
+// One labelled detail line: decorative icon, visible label, escaped value (or a tel: link for phones)
+function detailLine(kind, label, value) {
+    const icon = `<svg class="icon-svg icon-sm" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DETAIL_ICONS[kind]}</svg>`;
+    const digits = kind === 'phone' ? telDigits(value) : '';
+    const text = digits ? `<a href="tel:${digits}">${escapeHTML(value)}</a>` : escapeHTML(value);
+    return `${icon}<span class="detail-label">${escapeHTML(label)}:</span> ${text}`;
+}
+
 // Create a notification with ARIA live region, dismiss button, and auto-dismiss
 function createNotification(message, type) {
     const notification = document.createElement('div');
@@ -156,6 +178,7 @@ if (typeof window !== 'undefined') {
     window.escapeHTML = escapeHTML;
     window.debounce = debounce;
     window.readStoredJSON = readStoredJSON;
+    window.detailLine = detailLine;
     window.profileName = profileName;
     window.showError = showError;
     window.showSuccess = showSuccess;
@@ -170,5 +193,5 @@ if (typeof window !== 'undefined') {
 // Node (tests)
 /* global module */
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escapeHTML, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
+    module.exports = { escapeHTML, telDigits, detailLine, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
 }

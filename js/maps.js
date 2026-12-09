@@ -129,9 +129,9 @@ function createPopupContent(resource) {
             <h3>${type.icon} ${escapeHTML(resource.name)}</h3>
             <p>${escapeHTML(resource.description)}</p>
             <div class="info-details">
-                <p>&#128205; ${escapeHTML(resource.address)}</p>
-                <p>&#128222; ${escapeHTML(resource.phone || 'No phone available')}</p>
-                <p>&#9200; ${escapeHTML(resource.hours || 'Hours not available')}</p>
+                <p>${detailLine('place', 'Address', resource.address)}</p>
+                <p>${detailLine('phone', 'Phone', resource.phone || 'Not available')}</p>
+                <p>${detailLine('hours', 'Hours', resource.hours || 'Hours not available')}</p>
             </div>
             <div class="info-actions">
                 <a href="${dirUrl}" target="_blank" rel="noopener" class="directions-link">Get Directions</a>

@@ -49,7 +49,8 @@
         "httpError": "readonly",
         "RATE_LIMIT_MESSAGE": "readonly",
         "readStoredJSON": "readonly",
-        "profileName": "readonly"
+        "profileName": "readonly",
+        "detailLine": "readonly"
     },
     "rules": {
         "no-redeclare": [
