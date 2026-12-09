@@ -12,7 +12,69 @@ const PORT = process.env.PORT || 3000;
 console.log('Starting CommUnity server...');
 
 // Parse JSON request bodies
-app.use(express.json());
+app.use(express.json({ limit: '20kb' }));
+app.disable('x-powered-by');
+
+// Security headers. The CSP lists only what the front end loads: Leaflet from unpkg,
+// OpenStreetMap tiles, and Nominatim geocoding from the browser.
+const CSP = [
+    "default-src 'self'",
+    "script-src 'self' https://unpkg.com",
+    "style-src 'self' 'unsafe-inline' https://unpkg.com",
+    "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
+    "connect-src 'self' https://nominatim.openstreetmap.org",
+    "font-src 'self' data:",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "form-action 'self'"
+].join('; ');
+
+app.use((req, res, next) => {
+    res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+        'Content-Security-Policy': CSP
+    });
+    next();
+});
+
+// Fixed-window rate limit for /api: per IP, separate budgets for reads and writes
+const RATE_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_READ = Number(process.env.RATE_LIMIT_READ) || 120;
+const RATE_LIMIT_WRITE = Number(process.env.RATE_LIMIT_WRITE) || 20;
+const rateLimits = new Map(); // "ip|read" -> { count, resetAt }
+
+function resetRateLimits() {
+    rateLimits.clear();
+}
+
+app.use('/api', (req, res, next) => {
+    const write = req.method === 'POST' || req.method === 'PUT';
+    const limit = write ? RATE_LIMIT_WRITE : RATE_LIMIT_READ;
+    const key = `${req.ip}|${write ? 'write' : 'read'}`;
+    const now = Date.now();
+
+    if (rateLimits.size > 5000) {
+        for (const [k, v] of rateLimits) if (v.resetAt <= now) rateLimits.delete(k);
+    }
+
+    let entry = rateLimits.get(key);
+    if (!entry || entry.resetAt <= now) {
+        entry = { count: 0, resetAt: now + RATE_WINDOW_MS };
+        rateLimits.set(key, entry);
+    }
+    entry.count++;
+    if (entry.count > limit) {
+        res.set('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
+        return res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
+    }
+    next();
+});
 
 // Logging middleware
 app.use((req, res, next) => {
@@ -328,8 +390,16 @@ app.use((req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).send('Something broke!');
+    // Let body-parser errors (413 too large, 400 bad JSON) keep their status; never echo err.message
+    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (status === 500) console.error(err.stack);
+    const message = status === 500 ? 'Internal server error'
+        : status === 413 ? 'Request body too large' : 'Bad request';
+    if (req.path.startsWith('/api')) {
+        res.status(status).json({ error: message });
+    } else {
+        res.status(status).type('text/plain').send(message);
+    }
 });
 
 // Start server (skipped when required by tests)
@@ -339,4 +409,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { app, annualSalary, clampRadius, classifyOsmElement, osmToResource };
+module.exports = { app, resetRateLimits, annualSalary, clampRadius, classifyOsmElement, osmToResource };
