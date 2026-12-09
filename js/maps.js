@@ -68,7 +68,10 @@ function initMapImplementation() {
 
     } catch (error) {
         console.error('Error creating map:', error);
-        const errorMessage = error.message || 'Failed to load map. Please try refreshing the page.';
+        // Leaflet comes from a CDN; when it didn't load, say so plainly instead of showing "L is not defined"
+        const errorMessage = typeof L === 'undefined'
+            ? "The map couldn't load. The list below still works."
+            : error.message || 'Failed to load map. Please try refreshing the page.';
         showError(errorMessage);
         mapContainer.innerHTML = `<div class="error-message">${escapeHTML(errorMessage)}</div>`;
     }
