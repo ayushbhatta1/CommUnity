@@ -426,9 +426,19 @@ a {
 
 .features-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     margin-bottom: var(--space-6);
+}
+
+@media (min-width: 600px) {
+    .features-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .feature-card-primary {
+        grid-column: 1 / -1;
+    }
 }
 
 .feature-card {
@@ -474,49 +484,30 @@ a {
     color: var(--color-text-muted);
 }
 
-/* Section headings / cards shared by pages */
-.quick-actions {
-    padding: var(--space-5);
-    margin-bottom: var(--space-6);
+/* The resource finder is the main feature, so its card leads */
+.feature-card-primary {
+    background-color: var(--color-primary-soft);
+    border-color: var(--color-primary);
+}
+
+.feature-card-primary .feature-icon {
     background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
 }
 
-.quick-actions h2 {
-    margin-bottom: var(--space-4);
-    font-size: var(--text-xl);
+.feature-card-primary h2 {
+    font-size: var(--text-2xl);
 }
 
+.feature-card-primary p {
+    max-width: 40rem;
+    color: var(--color-text);
+}
+
+/* Section headings / cards shared by pages */
 .action-buttons {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
     gap: var(--space-3);
-}
-
-.action-btn {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: var(--tap-min);
-    padding: var(--space-3) var(--space-4);
-    background-color: var(--color-surface-raised);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    font-weight: 600;
-    text-decoration: none;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.action-btn:hover {
-    border-color: var(--color-primary);
-    background-color: var(--color-primary-soft);
-}
-
-.action-btn .icon {
-    display: inline-flex;
-    color: var(--color-primary);
 }
 
 /* ==========================================================================
