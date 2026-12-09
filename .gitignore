@@ -26,3 +26,7 @@ npm-debug.log*
 
 # Expo
 .expo/
+
+# Local account database, journal and backups
+var/
+*.sqlite*

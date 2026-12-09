@@ -1,64 +1,65 @@
-// Profile state
-let profileData = null;
-
-// Initialize profile
-async function initProfile() {
-    loadUserProfile();
-    renderSavedPlaces();
-    setupProfileEventListeners();
-}
-
-// The profile is kept only in this browser; there is no server-side account. Only a display name is stored.
 const PROFILE_KEY = 'community-profile';
-// Fields older versions stored; removed from the saved profile on load
-const RETIRED_PROFILE_KEYS = ['email', 'phone', 'language', 'notifications', 'visibility', 'avatar'];
 
-// Load the profile from localStorage, deleting fields this version no longer keeps
-function loadUserProfile() {
-    const saved = readStoredJSON(PROFILE_KEY, {});
-    const stored = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-    if (RETIRED_PROFILE_KEYS.some(key => key in stored)) {
-        RETIRED_PROFILE_KEYS.forEach(key => delete stored[key]);
+function displayMember(member) {
+    document.getElementById('member-access').hidden = Boolean(member);
+    document.getElementById('member-settings').hidden = !member;
+    document.getElementById('user-name').textContent = member?.name || 'Guest';
+    document.getElementById('profile-note').textContent = member ? '@' + member.handle : 'Sign in to post updates and send private messages.';
+    document.getElementById('full-name').value = member?.name || '';
+}
+
+async function memberRequest(url, method = 'GET', body) {
+    const options = { method };
+    if (body) {
+        options.headers = { 'Content-Type': 'application/json' };
+        options.body = JSON.stringify(body);
+    }
+    const response = await fetch(url, options);
+    if (response.status === 204) return;
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Request failed.');
+    return data;
+}
+
+async function initProfile() {
+    const status = document.getElementById('access-status');
+    renderSavedPlaces();
+    document.querySelector('.export-data-btn').addEventListener('click', handleExportData);
+    document.querySelector('.clear-data-btn').addEventListener('click', handleClearData);
+    document.getElementById('member-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = event.submitter;
+        const form = event.currentTarget;
+        if (form.getAttribute('aria-busy') === 'true') return;
+        form.setAttribute('aria-busy', 'true');
         try {
-            localStorage.setItem(PROFILE_KEY, JSON.stringify(stored));
-        } catch {
-            // storage blocked: nothing was saved, so nothing to migrate
-        }
-    }
-    profileData = { name: typeof stored.name === 'string' ? stored.name : '' };
-    populateProfileUI();
-}
-
-// Populate the UI with profile data
-function populateProfileUI() {
-    if (!profileData) return;
-    const userName = document.getElementById('user-name');
-    const fullName = document.getElementById('full-name');
-    if (userName) userName.textContent = profileData.name.trim() || 'Guest';
-    if (fullName) fullName.value = profileData.name;
-}
-
-// Set up event listeners
-function setupProfileEventListeners() {
-    document.getElementById('settings-form')?.addEventListener('submit', handleProfileUpdate);
-    document.querySelector('.export-data-btn')?.addEventListener('click', handleExportData);
-    document.querySelector('.clear-data-btn')?.addEventListener('click', handleClearData);
-}
-
-// Handle profile update
-function handleProfileUpdate(event) {
-    if (event) event.preventDefault();
-    const updates = { name: document.getElementById('full-name')?.value || '' };
-
-    try {
-        localStorage.setItem(PROFILE_KEY, JSON.stringify(updates));
-        profileData = updates;
-        populateProfileUI();
-        showSuccess('Profile updated successfully');
-    } catch (error) {
-        console.error('Error updating profile:', error);
-        showError('Failed to save profile on this device. Please try again.');
-    }
+            const {member} = await memberRequest('/api/session/' + (button?.value || 'login'), 'POST', {
+                handle: document.getElementById('member-handle').value,
+                password: document.getElementById('member-password').value
+            });
+            form.reset();
+            status.textContent = '';
+            displayMember(member);
+            document.getElementById('full-name').focus();
+        } catch (error) { status.textContent = error.message; }
+        finally { form.setAttribute('aria-busy', 'false'); }
+    });
+    document.getElementById('settings-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+            displayMember(await memberRequest('/api/user/profile', 'PUT', { name: document.getElementById('full-name').value }));
+            showSuccess('Display name saved.');
+        } catch (error) { showError(error.message); }
+    });
+    document.getElementById('sign-out').addEventListener('click', async () => {
+        try {
+            await memberRequest('/api/session/logout', 'POST', {});
+            displayMember(null);
+            document.getElementById('member-handle').focus();
+        } catch (error) { showError(error.message); }
+    });
+    try { displayMember((await memberRequest('/api/session')).member); }
+    catch { status.textContent = 'Your account could not be loaded. Refresh to retry.'; }
 }
 
 // List saved places with a Remove button each; focus moves to a sensible place after a removal
@@ -113,7 +114,6 @@ function handleRemovePlace(place, index) {
 function handleExportData() {
     const data = {
         exportedAt: new Date().toISOString(),
-        profile: { name: profileData ? profileData.name : '' },
         savedPlaces: savedPlaces()
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -135,7 +135,7 @@ function handleClearData() {
     modal.innerHTML = `
         <div class="modal-content">
             <h2 id="clear-modal-title">Clear my data from this device</h2>
-            <p>This removes your profile, saved places and chat history markers from this browser. It can't be undone.</p>
+            <p>This clears saved places and old local profile data from this browser. It can't be undone.</p>
             <div class="modal-actions">
                 <button type="button" class="cancel-btn">Cancel</button>
                 <button type="button" class="confirm-clear-btn submit-btn">Clear data</button>
@@ -155,8 +155,6 @@ function handleClearData() {
             return;
         }
         closeModal();
-        profileData = { name: '' };
-        populateProfileUI();
         renderSavedPlaces();
         showSuccess('Cleared from this device');
     });

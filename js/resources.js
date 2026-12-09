@@ -144,8 +144,16 @@ async function populateResources() {
 function showResults({ resources, isSample }) {
     const stateBox = document.getElementById('resource-state');
     const search = document.getElementById('resource-search').value.trim().toLowerCase();
+    // Use category names and common search terms alongside providers' own descriptions.
+    const categoryWords = {
+        food: ['food', 'comida', 'alimentos', 'खाना', 'खाद्य'],
+        housing: ['housing', 'vivienda', 'albergue', 'आवास','आश्रय'],
+        healthcare: ['health', 'salud', 'clínica', 'स्वास्थ्य'],
+        employment: ['jobs', 'empleo', 'trabajo', 'रोजगार','काम'],
+        clothing: ['clothing', 'ropa', 'लुगा']
+    };
     const filtered = resources.filter(resource =>
-        [resource.name, resource.description, ...(resource.services || [])]
+        [resource.name, resource.description, resource.address, ...(categoryWords[resource.type] || []), ...(resource.services || [])]
             .some(value => String(value || '').toLowerCase().includes(search))
     );
     stateBox.replaceChildren();
