@@ -21,12 +21,7 @@ const DEFAULT_PROFILE = {
 
 // Load user data from localStorage
 async function loadUserProfile() {
-    let saved = {};
-    try {
-        saved = JSON.parse(localStorage.getItem(PROFILE_KEY)) || {};
-    } catch {
-        saved = {};
-    }
+    const saved = readStoredJSON(PROFILE_KEY, {});
     profileData = { ...DEFAULT_PROFILE, ...saved, avatar: DEFAULT_PROFILE.avatar };
     populateProfileUI();
 }
@@ -80,13 +75,8 @@ function setupProfileEventListeners() {
     const changeAvatarBtn = document.querySelector('.change-avatar-btn');
     changeAvatarBtn?.addEventListener('click', handleAvatarChange);
 
-    // Change password
-    const changePasswordBtn = document.querySelector('.change-password-btn');
-    changePasswordBtn?.addEventListener('click', handlePasswordChange);
-
-    // Delete account
-    const deleteAccountBtn = document.querySelector('.delete-account-btn');
-    deleteAccountBtn?.addEventListener('click', handleDeleteAccount);
+    document.querySelector('.export-data-btn')?.addEventListener('click', handleExportData);
+    document.querySelector('.clear-data-btn')?.addEventListener('click', handleClearData);
 }
 
 // Handle profile update
@@ -155,76 +145,55 @@ function openModal(modal, titleId) {
     return close;
 }
 
-// Handle password change with modal dialog
-function handlePasswordChange() {
-    const modal = document.createElement('div');
-    modal.className = 'modal';
-    modal.innerHTML = `
-        <div class="modal-content">
-            <h2 id="password-modal-title">Change Password</h2>
-            <form id="password-form">
-                <div class="input-group">
-                    <label for="current-password">Current Password</label>
-                    <input type="password" id="current-password" required>
-                </div>
-                <div class="input-group">
-                    <label for="new-password">New Password</label>
-                    <input type="password" id="new-password" required>
-                </div>
-                <div class="input-group">
-                    <label for="confirm-password">Confirm New Password</label>
-                    <input type="password" id="confirm-password" required>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="cancel-btn">Cancel</button>
-                    <button type="submit" class="submit-btn">Change Password</button>
-                </div>
-            </form>
-        </div>
-    `;
-
-    const closeModal = openModal(modal, 'password-modal-title');
-
-    modal.querySelector('.cancel-btn').addEventListener('click', closeModal);
-    modal.querySelector('#password-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const newPass = document.getElementById('new-password').value;
-        const confirmPass = document.getElementById('confirm-password').value;
-
-        if (newPass !== confirmPass) {
-            showError('Passwords do not match');
-            return;
-        }
-
-        closeModal();
-        showSuccess('Password changed successfully');
-    });
+// Download what this device stores about the user as a JSON file
+function handleExportData() {
+    const data = {
+        exportedAt: new Date().toISOString(),
+        profile: readStoredJSON(PROFILE_KEY, {}),
+        savedResources: readStoredJSON('savedResources', [])
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'community-data.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-// Handle account deletion with modal confirmation
-function handleDeleteAccount() {
+// Remove the profile, saved resources and sent-message ids from this browser (the theme choice stays)
+const CLEARABLE_KEYS = [PROFILE_KEY, 'savedResources', 'community-sent-ids'];
+
+function handleClearData() {
     const modal = document.createElement('div');
     modal.className = 'modal';
     modal.innerHTML = `
         <div class="modal-content">
-            <h2 id="delete-modal-title">Delete Account</h2>
-            <p>Are you sure you want to delete your account? This action cannot be undone.</p>
+            <h2 id="clear-modal-title">Clear my data from this device</h2>
+            <p>This removes your profile, saved resources and chat history markers from this browser. It can't be undone.</p>
             <div class="modal-actions">
                 <button type="button" class="cancel-btn">Cancel</button>
-                <button type="button" class="delete-btn submit-btn">Delete Account</button>
+                <button type="button" class="confirm-clear-btn submit-btn">Clear data</button>
             </div>
         </div>
     `;
 
-    const closeModal = openModal(modal, 'delete-modal-title');
+    const closeModal = openModal(modal, 'clear-modal-title');
 
     modal.querySelector('.cancel-btn').addEventListener('click', closeModal);
-    modal.querySelector('.delete-btn').addEventListener('click', () => {
+    modal.querySelector('.confirm-clear-btn').addEventListener('click', () => {
+        try {
+            CLEARABLE_KEYS.forEach(key => localStorage.removeItem(key));
+        } catch {
+            closeModal();
+            showError('Could not clear data on this device.');
+            return;
+        }
         closeModal();
-        showSuccess('Account deleted successfully');
-        setTimeout(() => {
-            window.location.href = '/';
-        }, 2000);
+        profileData = { ...DEFAULT_PROFILE };
+        populateProfileUI();
+        showSuccess('Cleared from this device');
     });
 }
 

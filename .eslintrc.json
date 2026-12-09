@@ -47,7 +47,9 @@
         "renderState": "readonly",
         "messageForStatus": "readonly",
         "httpError": "readonly",
-        "RATE_LIMIT_MESSAGE": "readonly"
+        "RATE_LIMIT_MESSAGE": "readonly",
+        "readStoredJSON": "readonly",
+        "profileName": "readonly"
     },
     "rules": {
         "no-redeclare": [

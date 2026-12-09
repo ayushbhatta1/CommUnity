@@ -24,10 +24,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Initialize App
 function initializeApp() {
-    const savedLanguage = localStorage.getItem('language');
-    if (savedLanguage) {
-        state.language = savedLanguage;
+    try {
+        const savedLanguage = localStorage.getItem('language');
+        if (savedLanguage) state.language = savedLanguage;
+    } catch {
+        // storage blocked: keep the default language
     }
+    state.user.name = profileName();
     setupEventListeners();
     registerServiceWorker();
 }
@@ -162,7 +165,7 @@ function showCreatePostModal() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    author: state.user.name,
+                    author: profileName(),
                     content
                 })
             });
