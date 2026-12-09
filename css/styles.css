@@ -542,7 +542,8 @@ button:hover,
     border-color: var(--color-primary-hover);
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: 0.6;
 }

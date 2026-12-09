@@ -112,9 +112,10 @@ function showCreatePostModal() {
         e.preventDefault();
         const content = textarea.value.trim();
         const submitBtn = modal.querySelector('.submit-btn');
-        if (!content || submitBtn.disabled) return;
+        // Stay enabled (disabling drops focus out of the dialog); ignore submits while one is in flight
+        if (!content || submitBtn.getAttribute('aria-disabled') === 'true') return;
 
-        submitBtn.disabled = true;
+        submitBtn.setAttribute('aria-disabled', 'true');
         try {
             const response = await fetch('/api/posts', {
                 method: 'POST',
@@ -134,7 +135,7 @@ function showCreatePostModal() {
         } catch (error) {
             showError(messageForStatus(undefined, 'Failed to create post. Please try again.'));
         } finally {
-            submitBtn.disabled = false;
+            submitBtn.setAttribute('aria-disabled', 'false');
         }
     });
 

@@ -5,13 +5,14 @@
     const THEME_COLORS = { light: '#faf7f2', dark: '#141312' };
     const root = document.documentElement;
     const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    let sessionTheme = null; // manual choice this session when storage is blocked, so a system change can't override it
 
     function storedTheme() {
         try {
             const value = localStorage.getItem(STORAGE_KEY);
-            return value === 'light' || value === 'dark' ? value : null;
+            return value === 'light' || value === 'dark' ? value : sessionTheme;
         } catch (e) {
-            return null; // storage blocked (private mode)
+            return sessionTheme; // storage blocked (private mode)
         }
     }
 
@@ -54,9 +55,7 @@
         try {
             localStorage.setItem(STORAGE_KEY, next);
         } catch (e) {
-            root.setAttribute('data-theme', next); // not persisted, but still switch
-            syncToggles(next);
-            return;
+            sessionTheme = next; // not persisted, but still switch and keep it this session
         }
         apply();
     }

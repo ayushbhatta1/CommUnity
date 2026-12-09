@@ -76,9 +76,10 @@ async function handleSendMessage() {
     const content = messageInput.value.trim();
 
     // Ignore Enter or clicks while a send is already in flight
-    if (!content || sendButton?.disabled) return;
+    // The button stays enabled so focus isn't lost; aria-disabled marks the in-flight send
+    if (!content || sendButton?.getAttribute('aria-disabled') === 'true') return;
 
-    if (sendButton) sendButton.disabled = true;
+    sendButton?.setAttribute('aria-disabled', 'true');
     try {
         const response = await fetch('/api/messages', {
             method: 'POST',
@@ -100,7 +101,7 @@ async function handleSendMessage() {
         console.error('Error sending message:', error);
         showError(messageForStatus(error.status, 'Failed to send message. Please try again.'));
     } finally {
-        if (sendButton) sendButton.disabled = false;
+        sendButton?.setAttribute('aria-disabled', 'false');
     }
 }
 
