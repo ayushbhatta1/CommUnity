@@ -549,7 +549,6 @@ button:disabled {
 /* Secondary / quiet buttons */
 .cancel-btn,
 .change-avatar-btn,
-.change-password-btn,
 .export-data-btn,
 .save-btn,
 .secondary {
@@ -560,7 +559,6 @@ button:disabled {
 
 .cancel-btn:hover,
 .change-avatar-btn:hover,
-.change-password-btn:hover,
 .export-data-btn:hover,
 .save-btn:hover,
 .secondary:hover {
@@ -570,15 +568,15 @@ button:disabled {
 }
 
 /* Destructive */
-.delete-account-btn,
-.delete-btn {
+.clear-data-btn,
+.confirm-clear-btn {
     background-color: var(--color-danger);
     border-color: var(--color-danger);
     color: var(--color-on-status);
 }
 
-.delete-account-btn:hover,
-.delete-btn:hover {
+.clear-data-btn:hover,
+.confirm-clear-btn:hover {
     background-color: var(--color-danger-hover);
     border-color: var(--color-danger-hover);
 }

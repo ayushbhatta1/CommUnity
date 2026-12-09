@@ -21,6 +21,23 @@ function debounce(func, wait) {
     };
 }
 
+// Read JSON from localStorage; returns fallback when missing, corrupt or storage is blocked
+function readStoredJSON(key, fallback) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return value === null || value === undefined ? fallback : value;
+    } catch {
+        return fallback;
+    }
+}
+
+// Display name from the on-device profile, or "Guest"
+function profileName() {
+    const profile = readStoredJSON('community-profile', {});
+    const name = profile && typeof profile.name === 'string' ? profile.name.trim() : '';
+    return name || 'Guest';
+}
+
 // Create a notification with ARIA live region, dismiss button, and auto-dismiss
 function createNotification(message, type) {
     const notification = document.createElement('div');
@@ -138,6 +155,8 @@ function initOfflineBanner() {
 if (typeof window !== 'undefined') {
     window.escapeHTML = escapeHTML;
     window.debounce = debounce;
+    window.readStoredJSON = readStoredJSON;
+    window.profileName = profileName;
     window.showError = showError;
     window.showSuccess = showSuccess;
     window.renderState = renderState;

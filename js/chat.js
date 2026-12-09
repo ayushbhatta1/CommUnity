@@ -79,7 +79,7 @@ async function handleSendMessage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                userName: chatState.currentUser.name,
+                userName: profileName(),
                 content: content
             })
         });
