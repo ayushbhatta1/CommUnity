@@ -58,22 +58,56 @@ function renderListings(resources, isSample) {
     displayResourceResults(isSample ? [] : resources);
 }
 
+// Offer a wider search when nothing was found nearby
+function emptyResultsState() {
+    const distance = document.getElementById('distance');
+    const next = distance && distance.selectedIndex < distance.options.length - 1
+        ? distance.options[distance.selectedIndex + 1]
+        : null;
+    return {
+        type: 'empty',
+        title: 'No services found',
+        message: next
+            ? 'No services found within this distance. Try a larger radius.'
+            : 'No services found nearby. Try another search word, service type, or location.',
+        actionLabel: next ? `Search ${next.textContent.toLowerCase()}` : undefined,
+        onAction: () => {
+            distance.value = next.value;
+            populateResources();
+        }
+    };
+}
+
+function errorState(error) {
+    let message = 'We couldn\'t reach the directory. Check your connection and try again.';
+    if (error.status === 503) {
+        message = 'Live listings from OpenStreetMap aren\'t available right now. Please try again in a few minutes.';
+    }
+    return {
+        type: 'error',
+        title: 'Listings didn\'t load',
+        message: messageForStatus(error.status, message),
+        actionLabel: 'Retry',
+        onAction: populateResources
+    };
+}
+
 async function populateResources() {
     pendingSearch?.abort();
     const controller = new AbortController();
     pendingSearch = controller;
     const status = document.getElementById('results-status');
-    const retry = document.getElementById('retry-listings');
+    const stateBox = document.getElementById('resource-state');
     const search = document.getElementById('resource-search').value.trim().toLowerCase();
     const region = document.querySelector('.results-section');
     region?.setAttribute('aria-busy', 'true');
-    retry.hidden = true;
     status.textContent = 'Loading listings…';
     renderListings([], false);
+    renderState(stateBox, { type: 'loading', title: 'Loading listings…' });
 
     try {
         const response = await fetch(resourceApiUrl(), { signal: controller.signal });
-        if (!response.ok) throw new Error('Directory unavailable');
+        if (!response.ok) throw httpError(response);
         const resources = await response.json();
         if (controller.signal.aborted) return;
         const source = response.headers.get('X-Resource-Source');
@@ -83,6 +117,8 @@ async function populateResources() {
             [resource.name, resource.description, ...(resource.services || [])]
                 .some(value => String(value || '').toLowerCase().includes(search))
         );
+        stateBox.replaceChildren();
+        stateBox.setAttribute('aria-busy', 'false');
         renderListings(filtered, isSample);
         const count = filtered.length;
         if (isSample) {
@@ -90,12 +126,19 @@ async function populateResources() {
         } else if (count) {
             status.textContent = `${count} OpenStreetMap listing${count === 1 ? '' : 's'}. Contact the provider to confirm hours and availability.`;
         } else {
-            status.textContent = 'No matching OpenStreetMap listings. Try another search, service type, or distance.';
+            status.textContent = 'No matching OpenStreetMap listings.';
+        }
+        if (!count) {
+            renderState(stateBox, isSample ? {
+                type: 'empty',
+                title: 'No matches',
+                message: 'No example listings match your search. Enter a city or zip code above to search for real services nearby.'
+            } : emptyResultsState());
         }
     } catch (error) {
         if (controller.signal.aborted) return;
-        status.textContent = 'The directory could not load. Check your connection and try again.';
-        retry.hidden = false;
+        status.textContent = 'The directory could not load.';
+        renderState(stateBox, errorState(error));
     } finally {
         if (pendingSearch === controller) region?.setAttribute('aria-busy', 'false');
     }
@@ -163,7 +206,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.key === 'Enter') populateResources();
     });
     document.querySelector('.search-section .search-btn').addEventListener('click', populateResources);
-    document.getElementById('retry-listings').addEventListener('click', populateResources);
     document.getElementById('resource-type').addEventListener('change', populateResources);
     document.getElementById('distance').addEventListener('change', populateResources);
 });

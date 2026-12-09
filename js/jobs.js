@@ -16,38 +16,29 @@ async function initJobsPage() {
     await loadJobsFromAPI();
 }
 
-// Show loading state for jobs list
-function showJobsLoadingState() {
-    const jobsList = document.getElementById('job-results');
-    if (!jobsList) return;
-    jobsList.innerHTML = `
-        <div class="loading-placeholder">Loading jobs...</div>
-        <div class="loading-placeholder">Loading jobs...</div>
-        <div class="loading-placeholder">Loading jobs...</div>
-    `;
-}
-
 // Load jobs from API
 async function loadJobsFromAPI() {
     const jobsList = document.getElementById('job-results');
-    jobsList?.setAttribute('aria-busy', 'true');
-    showJobsLoadingState();
+    renderState(jobsList, { type: 'loading', title: 'Loading jobs…' });
     try {
         const params = new URLSearchParams();
         if (jobsState.filters.type) params.set('type', jobsState.filters.type);
         if (jobsState.filters.sortBy !== 'relevance') params.set('sort', jobsState.filters.sortBy);
 
         const response = await fetch(`/api/jobs?${params}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw httpError(response);
         const data = await response.json();
         jobsState.jobs = data;
         displayJobs();
     } catch (error) {
         console.error('Error loading jobs:', error);
-        if (jobsList) jobsList.innerHTML = '';
-        showError('Failed to load jobs. Please try again.');
-    } finally {
-        jobsList?.setAttribute('aria-busy', 'false');
+        renderState(jobsList, {
+            type: 'error',
+            title: 'Jobs didn\'t load',
+            message: messageForStatus(error.status, 'We couldn\'t load job listings. Check your connection and try again.'),
+            actionLabel: 'Retry',
+            onAction: loadJobsFromAPI
+        });
     }
 }
 
@@ -74,9 +65,24 @@ function displayJobs() {
     if (!jobsList) return;
 
     jobsList.innerHTML = '';
+    jobsList.setAttribute('aria-busy', 'false');
 
     if (jobsState.jobs.length === 0) {
-        jobsList.innerHTML = '<p class="no-jobs">No jobs found matching your criteria.</p>';
+        const filtered = Boolean(jobsState.filters.type);
+        renderState(jobsList, {
+            type: 'empty',
+            title: 'No jobs found',
+            message: filtered
+                ? 'No jobs match this job type. Try showing all types.'
+                : 'There are no job listings right now. Please check back soon.',
+            actionLabel: filtered ? 'Show all job types' : undefined,
+            onAction: () => {
+                const select = document.getElementById('job-type');
+                if (select) select.value = '';
+                jobsState.filters.type = '';
+                loadJobsFromAPI();
+            }
+        });
         return;
     }
 

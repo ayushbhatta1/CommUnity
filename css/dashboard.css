@@ -661,23 +661,105 @@
 }
 
 /* ==========================================================================
-   Loading placeholders
+   Loading, empty and error states (rendered by renderState in utils.js)
    ========================================================================== */
-.loading-placeholder {
-    min-height: 72px;
-    margin-bottom: var(--space-3);
+.state-container:empty {
+    display: none;
+}
+
+.state-container {
+    margin-bottom: var(--space-4);
+}
+
+.state-loading {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.skeleton-card {
+    display: grid;
+    gap: var(--space-2);
     padding: var(--space-4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.skeleton-line {
+    display: block;
+    height: 0.9rem;
+    border-radius: var(--radius-pill);
     background: linear-gradient(90deg, var(--color-skeleton) 25%, var(--color-skeleton-highlight) 50%, var(--color-skeleton) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
+}
+
+.skeleton-line-title {
+    width: 55%;
+    height: 1.2rem;
+}
+
+.skeleton-line-short {
+    width: 35%;
+}
+
+.state-empty,
+.state-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-4);
+    text-align: center;
+    background: var(--color-surface);
+    border: 1px dashed var(--color-border-strong);
     border-radius: var(--radius-md);
+}
+
+.state-error {
+    background: var(--color-danger-soft);
+    border: 1px solid var(--color-danger);
+}
+
+.state-icon {
     color: var(--color-text-muted);
+}
+
+.state-error .state-icon {
+    color: var(--color-danger);
+}
+
+.state-title {
+    font-size: var(--text-lg);
+    font-weight: 700;
+}
+
+.state-message {
+    max-width: 32rem;
+    color: var(--color-text);
+}
+
+.state-action {
+    margin-top: var(--space-2);
 }
 
 @keyframes shimmer {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   Offline banner
+   ========================================================================== */
+.offline-banner {
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+    border-bottom: 1px solid var(--color-accent);
+    font-weight: 600;
+    text-align: center;
+}
+
+.offline-banner[hidden] {
+    display: none;
 }

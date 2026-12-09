@@ -80,7 +80,6 @@
                 <!-- Results Section -->
                 <div class="directory-feedback">
                     <p role="status" aria-atomic="true" id="results-status">Loading listings…</p>
-                    <button type="button" id="retry-listings" hidden>Try again</button>
                 </div>
                 <!-- Map Section -->
                 <section class="map-section" aria-label="Resource map">
@@ -89,6 +88,7 @@
 
                 <section class="results-section" aria-labelledby="results-heading" aria-live="polite" aria-busy="false">
                     <h2 id="results-heading">Community Support Resources</h2>
+                    <div id="resource-state" class="state-container"></div>
 
                     <!-- Food Banks Section -->
                     <div class="resource-category food-banks">
