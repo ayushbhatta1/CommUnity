@@ -220,3 +220,14 @@ test('escapeHTML coerces non-strings before escaping', () => {
     assert.strictEqual(escapeHTML({ toString: () => '<img onerror=x>' }), '&lt;img onerror=x&gt;');
     assert.strictEqual(escapeHTML(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#039;&amp;&#039;&lt;/a&gt;');
 });
+
+test('server-side data files are not served', async () => {
+    const server = await listen();
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+        const res = await fetch(`${base}/data/mockData.js`);
+        assert.strictEqual(res.status, 404);
+    } finally {
+        server.close();
+    }
+});
