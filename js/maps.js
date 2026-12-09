@@ -265,7 +265,9 @@ function setupLocationSearch() {
     }
 
     if (myLocBtn) {
+        let myLocTimer = null;
         const resetMyLocBtn = () => {
+            clearTimeout(myLocTimer);
             myLocBtn.setAttribute('aria-disabled', 'false');
             myLocBtn.textContent = 'Use My Location';
         };
@@ -274,6 +276,8 @@ function setupLocationSearch() {
             if (myLocBtn.getAttribute('aria-disabled') === 'true') return;
             myLocBtn.setAttribute('aria-disabled', 'true');
             myLocBtn.textContent = 'Locating...';
+            // Some browsers never call back if the permission prompt is dismissed
+            myLocTimer = setTimeout(resetMyLocBtn, 15000);
             // Use geolocation directly with callbacks to reset button state
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
