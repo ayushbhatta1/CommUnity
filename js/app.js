@@ -111,8 +111,10 @@ function showCreatePostModal() {
     modal.querySelector('#create-post-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const content = textarea.value.trim();
-        if (!content) return;
+        const submitBtn = modal.querySelector('.submit-btn');
+        if (!content || submitBtn.disabled) return;
 
+        submitBtn.disabled = true;
         try {
             const response = await fetch('/api/posts', {
                 method: 'POST',
@@ -131,6 +133,8 @@ function showCreatePostModal() {
             }
         } catch (error) {
             showError(messageForStatus(undefined, 'Failed to create post. Please try again.'));
+        } finally {
+            submitBtn.disabled = false;
         }
     });
 
