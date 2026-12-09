@@ -5,7 +5,6 @@
 - 🧭 **Local Resource Finder**: Find nearby services using AI/NLP + Google Maps  
 - 💼 **Job & Skills Assistant**: Matches users to job listings and training programs  
 - 🍖 **Food & Housing**: Matches and shows users food banks and housing assistance centers  
-- 🌐 **Language Access Tool**: Real-time translation for non-English speakers  
 - 💬 **AI Chat Assistant**: Get guidance and support through an AI-powered chatbot  
 - 👥 **Community Posts**: Share and connect with others in the community  
 

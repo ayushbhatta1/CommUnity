@@ -6,7 +6,6 @@ module.exports = {
         app: './js/app.js',
         chat: './js/chat.js',
         maps: './js/maps.js',
-        translate: './js/translate.js',
         styles: './css/styles.css',
         dashboard: './css/dashboard.css'
     },

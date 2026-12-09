@@ -12,7 +12,6 @@ const ASSETS_TO_CACHE = [
     '/js/jobs.js',
     '/js/resources.js',
     '/js/profile.js',
-    '/js/translate.js',
     '/js/community-page.js',
     '/js/resources-page.js',
     '/pages/resources.html',
