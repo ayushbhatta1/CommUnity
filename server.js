@@ -168,16 +168,24 @@ let overpassActive = 0;
 
 class OverpassBusyError extends Error {}
 
-async function queryOverpass(lat, lng, radiusMeters) {
-    // Cache by hundredths of a degree.
+// Cache by hundredths of a degree.
+function overpassKey(lat, lng, radiusMeters) {
     const rLat = Math.round(lat * 100) / 100;
     const rLng = Math.round(lng * 100) / 100;
-    const cacheKey = `${rLat},${rLng},${radiusMeters}`;
+    return { rLat, rLng, cacheKey: `${rLat},${rLng},${radiusMeters}` };
+}
 
-    const cached = overpassCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-        return cached.data;
-    }
+// Fresh cached elements for this search, or undefined on a cache miss
+function cachedOverpass(lat, lng, radiusMeters) {
+    const cached = overpassCache.get(overpassKey(lat, lng, radiusMeters).cacheKey);
+    return cached && Date.now() - cached.timestamp < CACHE_TTL ? cached.data : undefined;
+}
+
+async function queryOverpass(lat, lng, radiusMeters) {
+    const { rLat, rLng, cacheKey } = overpassKey(lat, lng, radiusMeters);
+
+    const cached = cachedOverpass(lat, lng, radiusMeters);
+    if (cached) return cached;
 
     const pending = overpassInFlight.get(cacheKey);
     if (pending) return pending;
@@ -275,9 +283,11 @@ app.get('/api/resources', async (req, res) => {
 
     // If location provided, query Overpass for real data
     if (hasLocation) {
-        if (overLimit(`${req.ip}|located`, RATE_LIMIT_LOCATED, res)) return;
+        const radiusMeters = clampRadius(radius);
+        // Only searches that may reach Overpass count against the located budget; cache hits are free
+        if (!cachedOverpass(latNum, lngNum, radiusMeters) &&
+            overLimit(`${req.ip}|located`, RATE_LIMIT_LOCATED, res)) return;
         try {
-            const radiusMeters = clampRadius(radius);
             const elements = await queryOverpass(latNum, lngNum, radiusMeters);
             let results = elements.map(el => osmToResource(el, latNum, lngNum)).filter(Boolean);
             if (type) results = results.filter(r => r.type === type);

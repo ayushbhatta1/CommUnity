@@ -68,25 +68,50 @@ test('a fifth concurrent upstream search gets 503 with Retry-After', async () =>
     }
 });
 
-test('located searches are limited to 30 per minute per IP', async () => {
+test('located searches that miss the cache are limited to 30 per minute per IP', async () => {
+    resetRateLimits();
+    upstream = [];
+    const server = await listen();
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const located = async (lat) => {
+        const pending = realFetch(`${base}/api/resources?lat=${lat}&lng=60`);
+        const before = upstream.length;
+        await until(() => upstream.length > before);
+        upstream[upstream.length - 1].resolve();
+        return pending;
+    };
+    try {
+        for (let i = 0; i < 30; i++) {
+            const res = await located(60 + i / 10);
+            assert.strictEqual(res.status, 200, `request ${i + 1}`);
+        }
+        const res = await realFetch(`${base}/api/resources?lat=70&lng=60`);
+        assert.strictEqual(res.status, 429);
+        assert.ok(Number(res.headers.get('retry-after')) > 0);
+        assert.strictEqual(upstream.length, 30);
+        // Unlocated previews are not affected
+        assert.strictEqual((await realFetch(`${base}/api/resources`)).status, 200);
+    } finally {
+        server.close();
+        resetRateLimits();
+    }
+});
+
+test('cached located searches do not use the located budget', async () => {
     resetRateLimits();
     upstream = [];
     const server = await listen();
     const base = `http://127.0.0.1:${server.address().port}`;
     try {
-        const first = realFetch(`${base}/api/resources?lat=50&lng=50`);
+        const first = realFetch(`${base}/api/resources?lat=-20&lng=-20&radius=8000`);
         await until(() => upstream.length === 1);
         upstream[0].resolve();
         assert.strictEqual((await first).status, 200);
-        for (let i = 1; i < 30; i++) {
-            const res = await realFetch(`${base}/api/resources?lat=50&lng=50`);
-            assert.strictEqual(res.status, 200, `request ${i + 1}`);
+        for (let i = 0; i < 40; i++) {
+            const res = await realFetch(`${base}/api/resources?lat=-20&lng=-20&radius=8000&type=food`);
+            assert.strictEqual(res.status, 200, `cached request ${i + 1}`);
         }
-        const res = await realFetch(`${base}/api/resources?lat=50&lng=50`);
-        assert.strictEqual(res.status, 429);
-        assert.ok(Number(res.headers.get('retry-after')) > 0);
-        // Unlocated previews are not affected
-        assert.strictEqual((await realFetch(`${base}/api/resources`)).status, 200);
+        assert.strictEqual(upstream.length, 1);
     } finally {
         server.close();
         resetRateLimits();

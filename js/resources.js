@@ -2,12 +2,20 @@
 
 const RESOURCES_PER_CATEGORY = 20; // Max items shown per category before "Show More"
 
+// Location saved for this tab, or null when missing or unreadable
+function storedLocation() {
+    try {
+        return JSON.parse(sessionStorage.getItem('userLocation')) || null;
+    } catch {
+        return null;
+    }
+}
+
 // Build API URL with location if available
 function resourceApiUrl(extra) {
     const params = new URLSearchParams(extra);
     // Use location from mapsState if available, or from stored coords
-    const loc = (window.mapsState && window.mapsState.userLocation) ||
-                JSON.parse(sessionStorage.getItem('userLocation') || 'null');
+    const loc = (window.mapsState && window.mapsState.userLocation) || storedLocation();
     if (loc) {
         params.set('lat', loc.lat);
         params.set('lng', loc.lng);
@@ -92,55 +100,78 @@ function errorState(error) {
     };
 }
 
+// Last API response, keyed by its URL (lat/lng/radius/type). Text search filters it locally.
+let lastResponse = null;
+
+// Update the live status line only when its text changes, so it isn't re-announced on every keystroke
+function setStatus(text) {
+    const status = document.getElementById('results-status');
+    if (status.textContent !== text) status.textContent = text;
+}
+
 async function populateResources() {
+    const url = resourceApiUrl();
+    const region = document.querySelector('.results-section');
+    if (lastResponse && lastResponse.url === url) {
+        pendingSearch?.abort();
+        pendingSearch = null;
+        region?.setAttribute('aria-busy', 'false');
+        showResults(lastResponse);
+        return;
+    }
+
     pendingSearch?.abort();
     const controller = new AbortController();
     pendingSearch = controller;
-    const status = document.getElementById('results-status');
     const stateBox = document.getElementById('resource-state');
-    const search = document.getElementById('resource-search').value.trim().toLowerCase();
-    const region = document.querySelector('.results-section');
     region?.setAttribute('aria-busy', 'true');
-    status.textContent = 'Loading listings…';
+    setStatus('Loading listings…');
     renderListings([], false);
     renderState(stateBox, { type: 'loading', title: 'Loading listings…' });
 
     try {
-        const response = await fetch(resourceApiUrl(), { signal: controller.signal });
+        const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) throw httpError(response);
         const resources = await response.json();
         if (controller.signal.aborted) return;
         const source = response.headers.get('X-Resource-Source');
         if (!['sample', 'openstreetmap'].includes(source)) throw new Error('Unknown listing source');
-        const isSample = source === 'sample';
-        const filtered = resources.filter(resource =>
-            [resource.name, resource.description, ...(resource.services || [])]
-                .some(value => String(value || '').toLowerCase().includes(search))
-        );
-        stateBox.replaceChildren();
-        stateBox.setAttribute('aria-busy', 'false');
-        renderListings(filtered, isSample);
-        const count = filtered.length;
-        if (isSample) {
-            status.textContent = `Sample directory · ${count} example listing${count === 1 ? '' : 's'}. Set a location to search for nearby services.`;
-        } else if (count) {
-            status.textContent = `${count} OpenStreetMap listing${count === 1 ? '' : 's'}. Contact the provider to confirm hours and availability.`;
-        } else {
-            status.textContent = 'No matching OpenStreetMap listings.';
-        }
-        if (!count) {
-            renderState(stateBox, isSample ? {
-                type: 'empty',
-                title: 'No matches',
-                message: 'No example listings match your search. Enter a city or zip code above to search for real services nearby.'
-            } : emptyResultsState());
-        }
+        lastResponse = { url, resources, isSample: source === 'sample' };
+        showResults(lastResponse);
     } catch (error) {
         if (controller.signal.aborted) return;
-        status.textContent = 'The directory could not load.';
+        setStatus('The directory could not load.');
         renderState(stateBox, errorState(error));
     } finally {
         if (pendingSearch === controller) region?.setAttribute('aria-busy', 'false');
+    }
+}
+
+// Filter a response by the search box text and render it
+function showResults({ resources, isSample }) {
+    const stateBox = document.getElementById('resource-state');
+    const search = document.getElementById('resource-search').value.trim().toLowerCase();
+    const filtered = resources.filter(resource =>
+        [resource.name, resource.description, ...(resource.services || [])]
+            .some(value => String(value || '').toLowerCase().includes(search))
+    );
+    stateBox.replaceChildren();
+    stateBox.setAttribute('aria-busy', 'false');
+    renderListings(filtered, isSample);
+    const count = filtered.length;
+    if (isSample) {
+        setStatus(`Sample directory · ${count} example listing${count === 1 ? '' : 's'}. Set a location to search for nearby services.`);
+    } else if (count) {
+        setStatus(`${count} OpenStreetMap listing${count === 1 ? '' : 's'}. Contact the provider to confirm hours and availability.`);
+    } else {
+        setStatus('No matching OpenStreetMap listings.');
+    }
+    if (!count) {
+        renderState(stateBox, isSample ? {
+            type: 'empty',
+            title: 'No matches',
+            message: 'No example listings match your search. Enter a city or zip code above to search for real services nearby.'
+        } : emptyResultsState());
     }
 }
 
