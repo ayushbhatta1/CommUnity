@@ -39,6 +39,7 @@ function initMapImplementation() {
         return;
     }
 
+    setupLocationSearch();
     try {
         // Try to restore previous user location, otherwise default to NYC
         const savedLoc = JSON.parse(sessionStorage.getItem('userLocation') || 'null');
@@ -58,9 +59,7 @@ function initMapImplementation() {
         }
 
         console.log('Map created successfully');
-        getUserLocation();
-        setupSearchListener();
-        setupLocationSearch();
+
     } catch (error) {
         console.error('Error creating map:', error);
         const errorMessage = error.message || 'Failed to load map. Please try refreshing the page.';
@@ -69,76 +68,11 @@ function initMapImplementation() {
     }
 }
 
-// Get User Location
-function getUserLocation() {
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const userLocation = {
-                    lat: position.coords.latitude,
-                    lng: position.coords.longitude
-                };
-
-                setLocation(userLocation.lat, userLocation.lng, 'Your Location');
-                showSuccess('Location found! Showing nearby resources.');
-            },
-            (error) => {
-                console.error('Error getting location:', error);
-                let errorMessage = 'Unable to get your location. ';
-
-                switch(error.code) {
-                    case error.PERMISSION_DENIED:
-                        errorMessage += 'Please enable location services in your browser settings.';
-                        break;
-                    case error.POSITION_UNAVAILABLE:
-                        errorMessage += 'Location information is unavailable.';
-                        break;
-                    case error.TIMEOUT:
-                        errorMessage += 'Location request timed out.';
-                        break;
-                    default:
-                        errorMessage += 'An unknown error occurred.';
-                }
-
-                showError(errorMessage);
-            },
-            {
-                enableHighAccuracy: true,
-                timeout: 5000,
-                maximumAge: 0
-            }
-        );
-    } else {
-        showError('Geolocation is not supported by your browser.');
-    }
-}
-
-// Setup Search Listener
-function setupSearchListener() {
-    const searchInput = document.getElementById('resource-search');
-    if (!searchInput) return;
-
-    searchInput.addEventListener('input', debounce(async (e) => {
-        const query = e.target.value.trim();
-        if (query.length < 2) return;
-
-        try {
-            const results = await searchNearbyResources(query);
-            displayResourceResults(results);
-        } catch (error) {
-            console.error('Error searching resources:', error);
-            showError('Failed to search resources. Please try again.');
-        }
-    }, 300));
-}
-
 // Search Nearby Resources (uses API with real location)
 async function searchNearbyResources(query) {
     if (!mapsState.userLocation) {
         throw new Error('User location not available');
     }
-
-    clearMarkers();
 
     const params = new URLSearchParams({
         lat: mapsState.userLocation.lat,
@@ -157,6 +91,8 @@ async function searchNearbyResources(query) {
 
 // Display Resource Results
 function displayResourceResults(resources) {
+    if (!mapsState.map) return;
+    clearMarkers();
     resources.forEach(resource => {
         const marker = createResourceMarker(resource);
         mapsState.markers.push(marker);
@@ -200,7 +136,7 @@ function createPopupContent(resource) {
                     display:inline-block; padding:6px 12px; background:#2563eb;
                     color:#fff; border-radius:4px; text-decoration:none; font-size:13px;
                 ">Get Directions</a>
-                <button onclick="mapsSaveResource('${escapeHTML(resource.id)}')">Save</button>
+                <button onclick="mapsSaveResource(${escapeHTML(JSON.stringify(String(resource.id)))})">Save</button>
             </div>
         </div>
     `;
@@ -233,6 +169,8 @@ function setLocation(lat, lng, label) {
     const loc = { lat, lng };
     mapsState.userLocation = loc;
     sessionStorage.setItem('userLocation', JSON.stringify(loc));
+    if (typeof populateResources === 'function') populateResources();
+    if (!mapsState.map) return;
     mapsState.map.setView([lat, lng], 14);
 
     // Remove old location marker if any
@@ -245,10 +183,8 @@ function setLocation(lat, lng, label) {
         fillOpacity: 1,
         color: '#FFFFFF',
         weight: 2
-    }).addTo(mapsState.map).bindPopup(label || 'Your Location');
+    }).addTo(mapsState.map).bindPopup(escapeHTML(label || 'Your Location'));
 
-    // Refresh resource listings
-    if (typeof populateResources === 'function') populateResources();
 }
 
 // Geocode an address using Nominatim (free, no API key)

@@ -169,6 +169,22 @@ body {
     margin-bottom: 0.25rem;
 }
 
+@media (max-width: 520px) {
+    .bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        padding: .4rem .25rem;
+    }
+
+    .bottom-nav .nav-item {
+        min-width: 0;
+        padding: .4rem .1rem;
+        font-size: .75rem;
+        overflow-wrap: anywhere;
+        text-align: center;
+    }
+}
+
 /* Hero Section */
 .hero-section {
     text-align: center;

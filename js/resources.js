@@ -24,110 +24,84 @@ function resourceApiUrl(extra) {
     return `/api/resources?${params}`;
 }
 
-// Show loading placeholders in all resource containers
-function showLoadingState() {
-    const groups = {
-        food: document.getElementById('food-bank-results'),
-        housing: document.getElementById('housing-results'),
-        healthcare: document.getElementById('health-results'),
-        employment: document.getElementById('training-results'),
-        clothing: document.getElementById('clothing-results')
-    };
+const categoryLists = {
+    food: 'food-bank-results',
+    housing: 'housing-results',
+    healthcare: 'health-results',
+    employment: 'training-results',
+    clothing: 'clothing-results'
+};
+let pendingSearch;
 
-    Object.values(groups).forEach(container => {
-        if (container) {
-            container.innerHTML = '<div class="loading-placeholder">Loading resources</div>';
+function renderListings(resources, isSample) {
+    Object.entries(categoryLists).forEach(([type, id]) => {
+        const container = document.getElementById(id);
+        container.replaceChildren();
+        const items = resources.filter(resource => resource.type === type);
+        for (const resource of items.slice(0, RESOURCES_PER_CATEGORY)) {
+            container.append(createResourceItem(resource, isSample));
+        }
+
+        if (items.length > RESOURCES_PER_CATEGORY) {
+            const more = document.createElement('button');
+            more.className = 'load-more-btn';
+            more.textContent = `Show ${items.length - RESOURCES_PER_CATEGORY} more`;
+            more.addEventListener('click', () => {
+                more.remove();
+                for (const resource of items.slice(RESOURCES_PER_CATEGORY)) {
+                    container.append(createResourceItem(resource, isSample));
+                }
+            });
+            container.append(more);
         }
     });
+    displayResourceResults(isSample ? [] : resources);
 }
 
-// Populate resource sections from API
 async function populateResources() {
-    showLoadingState();
+    pendingSearch?.abort();
+    const controller = new AbortController();
+    pendingSearch = controller;
+    const status = document.getElementById('results-status');
+    const retry = document.getElementById('retry-listings');
+    const search = document.getElementById('resource-search').value.trim().toLowerCase();
+    retry.hidden = true;
+    status.textContent = 'Loading listings…';
+    renderListings([], false);
 
     try {
-        const response = await fetch(resourceApiUrl());
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const response = await fetch(resourceApiUrl(), { signal: controller.signal });
+        if (!response.ok) throw new Error('Directory unavailable');
         const resources = await response.json();
-
-        const groups = {
-            food: document.getElementById('food-bank-results'),
-            housing: document.getElementById('housing-results'),
-            healthcare: document.getElementById('health-results'),
-            employment: document.getElementById('training-results'),
-            clothing: document.getElementById('clothing-results')
-        };
-
-        // Clear existing content
-        Object.values(groups).forEach(container => {
-            if (container) container.innerHTML = '';
-        });
-
-        // Group resources by type
-        const grouped = {};
-        resources.forEach(resource => {
-            if (!grouped[resource.type]) grouped[resource.type] = [];
-            grouped[resource.type].push(resource);
-        });
-
-        // Render each group with pagination
-        Object.entries(groups).forEach(([type, container]) => {
-            if (!container) return;
-            const items = grouped[type] || [];
-
-            if (items.length === 0) {
-                // Container stays empty, CSS :has(.resource-list:empty) hides the category
-                return;
-            }
-
-            const visible = items.slice(0, RESOURCES_PER_CATEGORY);
-            visible.forEach(resource => {
-                container.appendChild(createResourceItem(resource));
-            });
-
-            // Show "Load More" button if there are more items
-            if (items.length > RESOURCES_PER_CATEGORY) {
-                const loadMoreBtn = document.createElement('button');
-                loadMoreBtn.className = 'load-more-btn';
-                loadMoreBtn.textContent = `Show ${items.length - RESOURCES_PER_CATEGORY} more`;
-                loadMoreBtn.addEventListener('click', () => {
-                    const remaining = items.slice(RESOURCES_PER_CATEGORY);
-                    remaining.forEach(resource => {
-                        container.insertBefore(createResourceItem(resource), loadMoreBtn);
-                    });
-                    loadMoreBtn.remove();
-                });
-                container.appendChild(loadMoreBtn);
-            }
-        });
-
-        // Update the result count in the header
-        const total = resources.length;
-        const resultsHeader = document.querySelector('.results-section h2');
-        if (resultsHeader) {
-            resultsHeader.textContent = total > 0
-                ? `Community Support Resources (${total} found)`
-                : 'Community Support Resources';
+        if (controller.signal.aborted) return;
+        const source = response.headers.get('X-Resource-Source');
+        if (!['sample', 'openstreetmap'].includes(source)) throw new Error('Unknown listing source');
+        const isSample = source === 'sample';
+        const filtered = resources.filter(resource =>
+            [resource.name, resource.description, ...(resource.services || [])]
+                .some(value => String(value || '').toLowerCase().includes(search))
+        );
+        renderListings(filtered, isSample);
+        const count = filtered.length;
+        if (isSample) {
+            status.textContent = `Sample directory · ${count} example listing${count === 1 ? '' : 's'}. Set a location to search for nearby services.`;
+        } else if (count) {
+            status.textContent = `${count} OpenStreetMap listing${count === 1 ? '' : 's'}. Contact the provider to confirm hours and availability.`;
+        } else {
+            status.textContent = 'No matching OpenStreetMap listings. Try another search, service type, or distance.';
         }
-
-        // Announce results to screen readers
-        const statusEl = document.getElementById('results-status');
-        if (statusEl) {
-            statusEl.textContent = total > 0
-                ? `${total} resources found.`
-                : 'No resources found. Try adjusting your search or filters.';
-        }
-
     } catch (error) {
-        console.error('Error loading resources:', error);
-        showError('Failed to load resources. Please try again.');
+        if (controller.signal.aborted) return;
+        status.textContent = 'The directory could not load. Check your connection and try again.';
+        retry.hidden = false;
     }
 }
 
 // Create a resource item element
-function createResourceItem(resource) {
+function createResourceItem(resource, isSample) {
     const item = document.createElement('div');
     item.className = 'resource-item';
+    item.setAttribute('role', 'listitem');
 
     const services = resource.services || [];
     const distanceText = resource.distance ? `&#128205; ${escapeHTML(resource.distance)}` : '';
@@ -145,11 +119,15 @@ function createResourceItem(resource) {
             ${services.map(service => `<span class="service-tag">${escapeHTML(service)}</span>`).join('')}
         </div>` : ''}
         <div class="actions">
-            <button onclick="openDirections('${escapeHTML(resource.address)}')">Get Directions</button>
-            <button class="secondary" onclick="bookmarkResource('${escapeHTML(resource.name)}')">Save</button>
+            <button onclick="openDirections(${escapeHTML(JSON.stringify(String(resource.address || '')))})">Get Directions</button>
+            <button class="secondary" onclick="bookmarkResource(${escapeHTML(JSON.stringify(String(resource.name || '')))})">Save</button>
         </div>
     `;
 
+    if (isSample) {
+        item.querySelector('.actions').remove();
+        item.querySelector('.details').textContent = 'Example listing';
+    }
     return item;
 }
 
@@ -170,72 +148,15 @@ function bookmarkResource(resourceName) {
     }
 }
 
-// Initialize when the page loads
 document.addEventListener('DOMContentLoaded', () => {
     populateResources();
-
-    const searchInput = document.getElementById('resource-search');
-    const searchBtn = document.querySelector('.search-section .search-btn');
-
-    searchBtn?.addEventListener('click', async () => {
-        const searchTerm = searchInput.value.toLowerCase();
-        if (!searchTerm) {
-            populateResources();
-            return;
-        }
-
-        showLoadingState();
-
-        try {
-            const response = await fetch(resourceApiUrl());
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const resources = await response.json();
-            const filtered = resources.filter(r =>
-                r.name.toLowerCase().includes(searchTerm) ||
-                r.description.toLowerCase().includes(searchTerm) ||
-                (r.services || []).some(s => s.toLowerCase().includes(searchTerm))
-            );
-
-            const groups = {
-                food: document.getElementById('food-bank-results'),
-                housing: document.getElementById('housing-results'),
-                healthcare: document.getElementById('health-results'),
-                employment: document.getElementById('training-results'),
-                clothing: document.getElementById('clothing-results')
-            };
-
-            Object.values(groups).forEach(container => {
-                if (container) container.innerHTML = '';
-            });
-
-            filtered.forEach(resource => {
-                const container = groups[resource.type];
-                if (container) {
-                    container.appendChild(createResourceItem(resource));
-                }
-            });
-
-            // Update count
-            const resultsHeader = document.querySelector('.results-section h2');
-            if (resultsHeader) {
-                resultsHeader.textContent = `Community Support Resources (${filtered.length} found)`;
-            }
-        } catch (error) {
-            console.error('Error searching resources:', error);
-            showError('Failed to search resources. Please try again.');
-        }
+    const search = document.getElementById('resource-search');
+    search.addEventListener('input', debounce(populateResources, 300));
+    search.addEventListener('keydown', event => {
+        if (event.key === 'Enter') populateResources();
     });
-
-    // Allow pressing Enter in search
-    searchInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            searchBtn?.click();
-        }
-    });
-
-    // Re-fetch when filters change
-    const typeSelect = document.getElementById('resource-type');
-    const distSelect = document.getElementById('distance');
-    typeSelect?.addEventListener('change', () => populateResources());
-    distSelect?.addEventListener('change', () => populateResources());
+    document.querySelector('.search-section .search-btn').addEventListener('click', populateResources);
+    document.getElementById('retry-listings').addEventListener('click', populateResources);
+    document.getElementById('resource-type').addEventListener('change', populateResources);
+    document.getElementById('distance').addEventListener('change', populateResources);
 });
