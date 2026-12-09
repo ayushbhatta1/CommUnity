@@ -4,8 +4,7 @@ const state = {
     user: {
         name: 'Guest',
         email: ''
-    },
-    language: 'en'
+    }
 };
 
 // DOM Elements
@@ -24,12 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Initialize App
 function initializeApp() {
-    try {
-        const savedLanguage = localStorage.getItem('language');
-        if (savedLanguage) state.language = savedLanguage;
-    } catch {
-        // storage blocked: keep the default language
-    }
     state.user.name = profileName();
     setupEventListeners();
     registerServiceWorker();

@@ -549,7 +549,6 @@ button:disabled {
 
 /* Secondary / quiet buttons */
 .cancel-btn,
-.change-avatar-btn,
 .export-data-btn,
 .save-btn,
 .secondary {
@@ -559,7 +558,6 @@ button:disabled {
 }
 
 .cancel-btn:hover,
-.change-avatar-btn:hover,
 .export-data-btn:hover,
 .save-btn:hover,
 .secondary:hover {
