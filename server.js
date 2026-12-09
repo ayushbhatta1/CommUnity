@@ -16,12 +16,12 @@ console.log('Starting CommUnity server...');
 app.use(express.json({ limit: '20kb' }));
 app.disable('x-powered-by');
 
-// Security headers. The CSP lists only what the front end loads: Leaflet from unpkg,
+// Security headers. The CSP lists only what the front end loads: the pinned Leaflet files from unpkg,
 // OpenStreetMap tiles, and Nominatim geocoding from the browser.
 const CSP = [
     "default-src 'self'",
-    "script-src 'self' https://unpkg.com",
-    "style-src 'self' 'unsafe-inline' https://unpkg.com",
+    "script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+    "style-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
     "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
     "connect-src 'self' https://nominatim.openstreetmap.org",
     "font-src 'self' data:",
