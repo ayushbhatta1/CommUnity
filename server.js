@@ -279,9 +279,18 @@ app.get('/api/jobs', (req, res) => {
     res.json(results);
 });
 
-// GET /api/posts
+// Posts and messages live in memory: keep only the newest MAX_STORED of each
+const MAX_STORED = 200;
+const DEFAULT_LIMIT = 50;
+function parseLimit(limit) {
+    const n = Number(limit);
+    if (!Number.isInteger(n) || n <= 0) return DEFAULT_LIMIT;
+    return Math.min(n, MAX_STORED);
+}
+
+// GET /api/posts (newest first)
 app.get('/api/posts', (req, res) => {
-    res.json(mockData.posts);
+    res.json(mockData.posts.slice(0, parseLimit(req.query.limit)));
 });
 
 // Names are unverified (there is no sign-in): only an optional display name is accepted.
@@ -314,12 +323,13 @@ app.post('/api/posts', (req, res) => {
         comments: 0
     };
     mockData.posts.unshift(newPost);
+    mockData.posts.length = Math.min(mockData.posts.length, MAX_STORED);
     res.status(201).json(newPost);
 });
 
-// GET /api/messages
+// GET /api/messages (oldest first, the newest `limit` of them)
 app.get('/api/messages', (req, res) => {
-    res.json(mockData.messages);
+    res.json(mockData.messages.slice(-parseLimit(req.query.limit)));
 });
 
 // POST /api/messages
@@ -342,6 +352,7 @@ app.post('/api/messages', (req, res) => {
         timestamp: new Date().toISOString()
     };
     mockData.messages.push(newMessage);
+    if (mockData.messages.length > MAX_STORED) mockData.messages.splice(0, mockData.messages.length - MAX_STORED);
     res.status(201).json(newMessage);
 });
 
