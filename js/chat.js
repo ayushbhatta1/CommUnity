@@ -2,11 +2,33 @@
 const chatState = {
     messages: [],
     currentUser: {
-        id: '1',
         name: 'Guest',
         avatar: '/assets/default-avatar.svg'
     }
 };
+
+// Ids of messages this browser sent, so only those are styled as our own
+const SENT_IDS_KEY = 'community-sent-ids';
+const MAX_SENT_IDS = 200;
+
+function getSentIds() {
+    try {
+        const ids = JSON.parse(localStorage.getItem(SENT_IDS_KEY));
+        return Array.isArray(ids) ? ids : [];
+    } catch {
+        return [];
+    }
+}
+
+function rememberSentId(id) {
+    const ids = getSentIds().filter(x => x !== id);
+    ids.push(id);
+    try {
+        localStorage.setItem(SENT_IDS_KEY, JSON.stringify(ids.slice(-MAX_SENT_IDS)));
+    } catch {
+        // Storage full or disabled: the message just won't be styled as ours
+    }
+}
 
 // Initialize chat
 async function initChat() {
@@ -57,7 +79,6 @@ async function handleSendMessage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                userId: chatState.currentUser.id,
                 userName: chatState.currentUser.name,
                 content: content
             })
@@ -65,6 +86,7 @@ async function handleSendMessage() {
         if (!response.ok) throw httpError(response);
 
         const newMessage = await response.json();
+        rememberSentId(newMessage.id);
         chatState.messages.push(newMessage);
         displayMessages();
 
@@ -95,9 +117,10 @@ function displayMessages() {
         return;
     }
 
+    const sentIds = new Set(getSentIds());
     chatState.messages.forEach(message => {
         const messageElement = document.createElement('div');
-        messageElement.className = `message ${message.userId === chatState.currentUser.id ? 'own-message' : ''}`;
+        messageElement.className = `message ${sentIds.has(message.id) ? 'own-message' : ''}`;
 
         const timestamp = new Date(message.timestamp).toLocaleTimeString();
 
