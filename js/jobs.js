@@ -11,7 +11,6 @@ const jobsState = {
 async function initJobsPage() {
     document.getElementById('job-type')?.addEventListener('change', handleJobTypeChange);
     document.getElementById('sort-by')?.addEventListener('change', handleSortChange);
-    document.querySelector('.update-profile-btn')?.addEventListener('click', handleProfileUpdate);
 
     await loadJobsFromAPI();
 }
@@ -54,11 +53,6 @@ function handleSortChange(event) {
     loadJobsFromAPI();
 }
 
-// Handle profile update
-function handleProfileUpdate() {
-    showSuccess('Profile updated successfully!');
-}
-
 // Display jobs in the UI
 function displayJobs() {
     const jobsList = document.getElementById('job-results');
@@ -99,7 +93,6 @@ function displayJobs() {
             <div class="requirements">
                 ${job.requirements.map(req => `<span class="tag">${escapeHTML(req)}</span>`).join('')}
             </div>
-            <button type="button" class="apply-btn">Apply Now<span class="sr-only"> for ${escapeHTML(job.title)}</span></button>
         `;
         jobsList.appendChild(jobCard);
     });

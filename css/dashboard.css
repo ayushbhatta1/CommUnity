@@ -104,8 +104,7 @@
 }
 
 .filter-options,
-.job-filters,
-.post-filters {
+.job-filters {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--space-2);
@@ -133,8 +132,7 @@
     }
 
     .filter-options,
-    .job-filters,
-    .post-filters {
+    .job-filters {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -387,28 +385,6 @@
 
 .post-content {
     margin-bottom: var(--space-2);
-}
-
-.post-card .post-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    border-top: 1px solid var(--color-border);
-    padding-top: var(--space-2);
-}
-
-.post-action-btn {
-    padding: var(--space-1) var(--space-3);
-    background: transparent;
-    color: var(--color-text-muted);
-    border-color: transparent;
-    font-weight: 500;
-}
-
-.post-action-btn:hover {
-    background: var(--color-surface-raised);
-    border-color: transparent;
-    color: var(--color-primary);
 }
 
 /* ==========================================================================

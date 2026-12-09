@@ -236,11 +236,6 @@ function displayPosts(posts) {
                 </div>
             </div>
             <div class="post-content">${escapeHTML(post.content)}</div>
-            <div class="post-actions">
-                <button type="button" class="post-action-btn"><span aria-hidden="true">&#128077;</span> ${Number(post.likes) || 0}<span class="sr-only"> likes, like this post</span></button>
-                <button type="button" class="post-action-btn"><span aria-hidden="true">&#128172;</span> ${Number(post.comments) || 0}<span class="sr-only"> comments, comment on this post</span></button>
-                <button type="button" class="post-action-btn"><span aria-hidden="true">&#128260;</span> Share</button>
-            </div>
         </article>
     `).join('');
 }
