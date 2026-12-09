@@ -21,7 +21,7 @@ The browser requests `GET /api/resources?lat=37.87&lng=-122.27&radius=8000&type=
 
 The backend caches successful upstream results in memory. Search coordinates are omitted from application request logs. A chosen location is stored in the browser tab's session storage and the mapping providers receive location data needed to process the search.
 
-The jobs and community pages use demonstration data. Posts and messages are held in shared server memory. Avoid entering personal information. Multi-user accounts, private messaging and durable storage would be needed before public use with real clients.
+The jobs and community pages use demonstration data. Posts and messages are held in shared server memory. Avoid entering personal information. There is no sign-in yet, so display names on posts and messages are unverified. Multi-user accounts, private messaging and durable storage would be needed before public use with real clients.
 
 ## Development
 

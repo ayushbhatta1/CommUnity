@@ -94,3 +94,44 @@ test('profile is client-only: no shared server profile route', async () => {
         resetRateLimits();
     }
 });
+
+test('posts and messages ignore client identity and ids', async () => {
+    resetRateLimits();
+    const server = await listen();
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const post = (path, body) => fetch(base + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    try {
+        let res = await post('/api/messages', { id: '1', userId: '1', userName: '  Ann  ', content: 'hi' });
+        assert.strictEqual(res.status, 201);
+        let body = await res.json();
+        assert.strictEqual(body.userName, 'Ann');
+        assert.strictEqual(body.userId, undefined);
+        assert.notStrictEqual(body.id, '1');
+        const first = body.id;
+
+        res = await post('/api/messages', { content: 'hi again' });
+        body = await res.json();
+        assert.strictEqual(body.userName, 'Guest');
+        assert.notStrictEqual(body.id, first);
+
+        res = await post('/api/messages', { userName: 'x'.repeat(41), content: 'hi' });
+        assert.strictEqual(res.status, 400);
+        res = await post('/api/messages', { userName: { a: 1 }, content: 'hi' });
+        assert.strictEqual(res.status, 400);
+
+        res = await post('/api/posts', { id: 'p1', author: '', content: 'post' });
+        assert.strictEqual(res.status, 201);
+        body = await res.json();
+        assert.strictEqual(body.author, 'Guest');
+        assert.notStrictEqual(body.id, 'p1');
+        res = await post('/api/posts', { author: 'y'.repeat(41), content: 'post' });
+        assert.strictEqual(res.status, 400);
+    } finally {
+        server.close();
+        resetRateLimits();
+    }
+});

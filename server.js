@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const dotenv = require('dotenv');
 const fs = require('fs');
+const crypto = require('crypto');
 
 // Load environment variables
 dotenv.config();
@@ -283,17 +284,29 @@ app.get('/api/posts', (req, res) => {
     res.json(mockData.posts);
 });
 
+// Names are unverified (there is no sign-in): only an optional display name is accepted.
+const MAX_NAME_LENGTH = 40;
+function displayName(name) {
+    if (name === undefined || name === null) return 'Guest';
+    if (typeof name !== 'string' || name.trim().length > MAX_NAME_LENGTH) return null;
+    return name.trim() || 'Guest';
+}
+
 // POST /api/posts
 app.post('/api/posts', (req, res) => {
-    const { author, content } = req.body;
-    if (!author || !content) {
-        return res.status(400).json({ error: 'author and content are required' });
+    const { content } = req.body;
+    const author = displayName(req.body.author);
+    if (author === null) {
+        return res.status(400).json({ error: `author must be text under ${MAX_NAME_LENGTH} characters` });
     }
-    if (tooLong(author, content)) {
-        return res.status(400).json({ error: `author and content must be text under ${MAX_TEXT_LENGTH} characters` });
+    if (!content) {
+        return res.status(400).json({ error: 'content is required' });
+    }
+    if (tooLong(content)) {
+        return res.status(400).json({ error: `content must be text under ${MAX_TEXT_LENGTH} characters` });
     }
     const newPost = {
-        id: Date.now().toString(),
+        id: crypto.randomUUID(),
         author,
         content,
         date: new Date().toISOString(),
@@ -311,16 +324,19 @@ app.get('/api/messages', (req, res) => {
 
 // POST /api/messages
 app.post('/api/messages', (req, res) => {
-    const { userId, userName, content } = req.body;
-    if (!userId || !userName || !content) {
-        return res.status(400).json({ error: 'userId, userName, and content are required' });
+    const { content } = req.body;
+    const userName = displayName(req.body.userName);
+    if (userName === null) {
+        return res.status(400).json({ error: `userName must be text under ${MAX_NAME_LENGTH} characters` });
     }
-    if (tooLong(String(userId), userName, content)) {
-        return res.status(400).json({ error: `userName and content must be text under ${MAX_TEXT_LENGTH} characters` });
+    if (!content) {
+        return res.status(400).json({ error: 'content is required' });
+    }
+    if (tooLong(content)) {
+        return res.status(400).json({ error: `content must be text under ${MAX_TEXT_LENGTH} characters` });
     }
     const newMessage = {
-        id: Date.now().toString(),
-        userId,
+        id: crypto.randomUUID(),
         userName,
         content,
         timestamp: new Date().toISOString()
