@@ -72,10 +72,13 @@ async function loadMessagesFromAPI() {
 // Handle sending a new message
 async function handleSendMessage() {
     const messageInput = document.getElementById('message-input');
+    const sendButton = document.getElementById('send-message');
     const content = messageInput.value.trim();
 
-    if (!content) return;
+    // Ignore Enter or clicks while a send is already in flight
+    if (!content || sendButton?.disabled) return;
 
+    if (sendButton) sendButton.disabled = true;
     try {
         const response = await fetch('/api/messages', {
             method: 'POST',
@@ -96,6 +99,8 @@ async function handleSendMessage() {
     } catch (error) {
         console.error('Error sending message:', error);
         showError(messageForStatus(error.status, 'Failed to send message. Please try again.'));
+    } finally {
+        if (sendButton) sendButton.disabled = false;
     }
 }
 
