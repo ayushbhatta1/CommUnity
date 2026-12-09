@@ -15,7 +15,10 @@
         }
     }
 
+    // The attribute comes first, so the toggle keeps switching when localStorage is blocked
     function activeTheme() {
+        const current = root.dataset.theme;
+        if (current === 'light' || current === 'dark') return current;
         return storedTheme() || (media && media.matches ? 'dark' : 'light');
     }
 
