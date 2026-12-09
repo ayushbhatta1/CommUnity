@@ -136,6 +136,12 @@ function openModal(modal, titleId) {
     return close;
 }
 
+// Set a status line's text only when it changes, so screen readers announce one line, not the whole list
+function setStatusText(id, text) {
+    const status = document.getElementById(id);
+    if (status && status.textContent !== text) status.textContent = text;
+}
+
 // Open a URL in a new tab without giving it access to this page
 function openExternal(url) {
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -296,6 +302,7 @@ if (typeof window !== 'undefined') {
     window.bookmarkResource = bookmarkResource;
     window.openExternal = openExternal;
     window.openModal = openModal;
+    window.setStatusText = setStatusText;
     window.profileName = profileName;
     window.showError = showError;
     window.showSuccess = showSuccess;
