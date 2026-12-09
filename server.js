@@ -389,6 +389,8 @@ app.use((req, res) => {
 });
 
 // Error handling middleware
+// Express needs all four arguments to treat this as an error handler
+// eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
     // Let body-parser errors (413 too large, 400 bad JSON) keep their status; never echo err.message
     const status = err.status >= 400 && err.status < 500 ? err.status : 500;

@@ -62,10 +62,6 @@ function handleSortChange(event) {
 
 // Handle profile update
 function handleProfileUpdate() {
-    const skills = document.getElementById('skills').value;
-    const experience = document.getElementById('experience').value;
-    const location = document.getElementById('preferred-location').value;
-
     showSuccess('Profile updated successfully!');
 }
 

@@ -89,7 +89,8 @@ async function searchNearbyResources(query) {
     );
 }
 
-// Display Resource Results
+// Display Resource Results (called from resources.js)
+/* exported displayResourceResults */
 function displayResourceResults(resources) {
     if (!mapsState.map) return;
     clearMarkers();
@@ -210,7 +211,7 @@ function setupLocationSearch() {
     const myLocBtn = document.getElementById('use-my-location');
 
     if (btn && input) {
-        async function doLocationSearch() {
+        const doLocationSearch = async () => {
             const query = input.value.trim();
             if (!query) return;
             btn.disabled = true;
@@ -229,7 +230,7 @@ function setupLocationSearch() {
                 btn.disabled = false;
                 btn.textContent = 'Go';
             }
-        }
+        };
 
         btn.addEventListener('click', doLocationSearch);
         input.addEventListener('keydown', (e) => {

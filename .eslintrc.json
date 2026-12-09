@@ -1,0 +1,55 @@
+{
+    "root": true,
+    "env": {
+        "browser": true,
+        "es2022": true
+    },
+    "parserOptions": {
+        "ecmaVersion": 2022,
+        "sourceType": "script"
+    },
+    "extends": "eslint:recommended",
+    "overrides": [
+        {
+            "files": [
+                "server.js",
+                "tests/**",
+                "webpack.config.js",
+                "data/**"
+            ],
+            "env": {
+                "node": true,
+                "es2022": true,
+                "browser": false
+            }
+        },
+        {
+            "files": [
+                "sw.js"
+            ],
+            "env": {
+                "serviceworker": true,
+                "browser": false
+            }
+        }
+    ],
+    "globals": {
+        "L": "readonly",
+        "escapeHTML": "readonly",
+        "showError": "readonly",
+        "showSuccess": "readonly",
+        "debounce": "readonly",
+        "displayResourceResults": "readonly",
+        "initMapImplementation": "readonly",
+        "loadPosts": "readonly",
+        "populateResources": "readonly"
+    },
+    "rules": {
+        "no-redeclare": [
+            "error",
+            {
+                "builtinGlobals": false
+            }
+        ]
+    }
+}
