@@ -122,7 +122,8 @@ function createPopupContent(resource) {
     const type = mapsState.resourceTypes[resource.type] || mapsState.resourceTypes.food;
     const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${resource.location.lat},${resource.location.lng}`;
 
-    return `
+    const container = document.createElement('div');
+    container.innerHTML = `
         <div class="info-window">
             <h3>${type.icon} ${escapeHTML(resource.name)}</h3>
             <p>${escapeHTML(resource.description)}</p>
@@ -136,10 +137,12 @@ function createPopupContent(resource) {
                     display:inline-block; padding:6px 12px; background:#2563eb;
                     color:#fff; border-radius:4px; text-decoration:none; font-size:13px;
                 ">Get Directions</a>
-                <button onclick="mapsSaveResource(${escapeHTML(JSON.stringify(String(resource.id)))})">Save</button>
+                <button class="save-btn">Save</button>
             </div>
         </div>
     `;
+    container.querySelector('.save-btn').addEventListener('click', () => mapsSaveResource(String(resource.id)));
+    return container;
 }
 
 // Clear Markers

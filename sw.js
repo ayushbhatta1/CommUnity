@@ -1,4 +1,4 @@
-const CACHE_NAME = 'community-v4';
+const CACHE_NAME = 'community-v5';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
@@ -13,6 +13,8 @@ const ASSETS_TO_CACHE = [
     '/js/resources.js',
     '/js/profile.js',
     '/js/translate.js',
+    '/js/community-page.js',
+    '/js/resources-page.js',
     '/pages/resources.html',
     '/pages/jobs.html',
     '/pages/community.html',

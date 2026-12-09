@@ -119,10 +119,13 @@ function createResourceItem(resource, isSample) {
             ${services.map(service => `<span class="service-tag">${escapeHTML(service)}</span>`).join('')}
         </div>` : ''}
         <div class="actions">
-            <button onclick="openDirections(${escapeHTML(JSON.stringify(String(resource.address || '')))})">Get Directions</button>
-            <button class="secondary" onclick="bookmarkResource(${escapeHTML(JSON.stringify(String(resource.name || '')))})">Save</button>
+            <button class="directions-btn">Get Directions</button>
+            <button class="secondary save-btn">Save</button>
         </div>
     `;
+
+    item.querySelector('.directions-btn').addEventListener('click', () => openDirections(String(resource.address || '')));
+    item.querySelector('.save-btn').addEventListener('click', () => bookmarkResource(String(resource.name || '')));
 
     if (isSample) {
         item.querySelector('.actions').remove();
