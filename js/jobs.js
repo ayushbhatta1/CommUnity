@@ -29,6 +29,8 @@ function showJobsLoadingState() {
 
 // Load jobs from API
 async function loadJobsFromAPI() {
+    const jobsList = document.getElementById('job-results');
+    jobsList?.setAttribute('aria-busy', 'true');
     showJobsLoadingState();
     try {
         const params = new URLSearchParams();
@@ -42,9 +44,10 @@ async function loadJobsFromAPI() {
         displayJobs();
     } catch (error) {
         console.error('Error loading jobs:', error);
-        const jobsList = document.getElementById('job-results');
         if (jobsList) jobsList.innerHTML = '';
         showError('Failed to load jobs. Please try again.');
+    } finally {
+        jobsList?.setAttribute('aria-busy', 'false');
     }
 }
 
@@ -78,7 +81,7 @@ function displayJobs() {
     }
 
     jobsState.jobs.forEach(job => {
-        const jobCard = document.createElement('div');
+        const jobCard = document.createElement('article');
         jobCard.className = 'job-card';
         jobCard.innerHTML = `
             <h3>${escapeHTML(job.title)}</h3>
@@ -90,7 +93,7 @@ function displayJobs() {
             <div class="requirements">
                 ${job.requirements.map(req => `<span class="tag">${escapeHTML(req)}</span>`).join('')}
             </div>
-            <button class="apply-btn">Apply Now</button>
+            <button type="button" class="apply-btn">Apply Now<span class="sr-only"> for ${escapeHTML(job.title)}</span></button>
         `;
         jobsList.appendChild(jobCard);
     });

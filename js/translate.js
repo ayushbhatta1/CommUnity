@@ -21,28 +21,48 @@ function initTranslation() {
 
 // Toggle language selection menu
 function toggleLanguageMenu() {
+    const trigger = document.querySelector('.language-select');
+    const existingMenu = document.querySelector('.language-menu');
+    if (existingMenu) {
+        closeLanguageMenu();
+        return;
+    }
+
     const menu = document.createElement('div');
     menu.className = 'language-menu';
-    
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-label', 'Choose chat language');
+
     Object.entries(translateState.supportedLanguages).forEach(([code, name]) => {
-        const option = document.createElement('div');
+        const option = document.createElement('button');
+        option.type = 'button';
         option.className = 'language-option';
         option.textContent = name;
+        option.setAttribute('aria-pressed', String(code === translateState.currentLanguage));
         option.addEventListener('click', () => {
             changeLanguage(code);
-            menu.remove();
+            closeLanguageMenu();
         });
         menu.appendChild(option);
     });
 
-    // Remove any existing menu
-    const existingMenu = document.querySelector('.language-menu');
-    if (existingMenu) {
-        existingMenu.remove();
-    } else {
-        const chatActions = document.querySelector('.chat-actions');
-        if (chatActions) chatActions.appendChild(menu);
+    menu.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLanguageMenu();
+    });
+
+    const chatActions = document.querySelector('.chat-actions');
+    if (chatActions) {
+        chatActions.appendChild(menu);
+        trigger?.setAttribute('aria-expanded', 'true');
+        menu.querySelector('button')?.focus();
     }
+}
+
+function closeLanguageMenu() {
+    document.querySelector('.language-menu')?.remove();
+    const trigger = document.querySelector('.language-select');
+    trigger?.setAttribute('aria-expanded', 'false');
+    trigger?.focus();
 }
 
 // Change the current language

@@ -136,13 +136,32 @@ function handleAvatarChange() {
     input.click();
 }
 
+// Give a modal dialog semantics, move focus into it, close on Escape and restore focus
+function openModal(modal, titleId) {
+    const trigger = document.activeElement;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', titleId);
+    document.body.appendChild(modal);
+    modal.querySelector('input, button')?.focus();
+
+    const close = () => {
+        modal.remove();
+        if (trigger && trigger.focus) trigger.focus();
+    };
+    modal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close();
+    });
+    return close;
+}
+
 // Handle password change with modal dialog
 function handlePasswordChange() {
     const modal = document.createElement('div');
     modal.className = 'modal';
     modal.innerHTML = `
         <div class="modal-content">
-            <h2>Change Password</h2>
+            <h2 id="password-modal-title">Change Password</h2>
             <form id="password-form">
                 <div class="input-group">
                     <label for="current-password">Current Password</label>
@@ -164,9 +183,9 @@ function handlePasswordChange() {
         </div>
     `;
 
-    document.body.appendChild(modal);
+    const closeModal = openModal(modal, 'password-modal-title');
 
-    modal.querySelector('.cancel-btn').addEventListener('click', () => modal.remove());
+    modal.querySelector('.cancel-btn').addEventListener('click', closeModal);
     modal.querySelector('#password-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const newPass = document.getElementById('new-password').value;
@@ -177,7 +196,7 @@ function handlePasswordChange() {
             return;
         }
 
-        modal.remove();
+        closeModal();
         showSuccess('Password changed successfully');
     });
 }
@@ -188,7 +207,7 @@ function handleDeleteAccount() {
     modal.className = 'modal';
     modal.innerHTML = `
         <div class="modal-content">
-            <h2>Delete Account</h2>
+            <h2 id="delete-modal-title">Delete Account</h2>
             <p>Are you sure you want to delete your account? This action cannot be undone.</p>
             <div class="modal-actions">
                 <button type="button" class="cancel-btn">Cancel</button>
@@ -197,11 +216,11 @@ function handleDeleteAccount() {
         </div>
     `;
 
-    document.body.appendChild(modal);
+    const closeModal = openModal(modal, 'delete-modal-title');
 
-    modal.querySelector('.cancel-btn').addEventListener('click', () => modal.remove());
+    modal.querySelector('.cancel-btn').addEventListener('click', closeModal);
     modal.querySelector('.delete-btn').addEventListener('click', () => {
-        modal.remove();
+        closeModal();
         showSuccess('Account deleted successfully');
         setTimeout(() => {
             window.location.href = '/';
