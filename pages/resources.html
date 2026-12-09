@@ -40,6 +40,16 @@
             </div>
 
             <div class="resource-container">
+                <!-- Location Search -->
+                <section class="location-section" aria-label="Set your location">
+                    <div class="search-container">
+                        <label for="location-search" class="sr-only">Location search</label>
+                        <input type="text" id="location-search" placeholder="Enter a city, address, or zip code..." aria-label="Enter a city, address, or zip code">
+                        <button class="search-btn" id="location-search-btn" aria-label="Search location">Go</button>
+                    </div>
+                    <button class="use-location-btn" id="use-my-location">Use My Location</button>
+                </section>
+
                 <!-- Search Section -->
                 <section class="search-section" aria-label="Search resources">
                     <div class="search-container">
@@ -67,23 +77,16 @@
                     </div>
                 </section>
 
-                <!-- Location Search -->
-                <section class="location-section" aria-label="Set your location">
-                    <div class="search-container">
-                        <label for="location-search" class="sr-only">Location search</label>
-                        <input type="text" id="location-search" placeholder="Enter a city, address, or zip code..." aria-label="Enter a city, address, or zip code">
-                        <button class="search-btn" id="location-search-btn" aria-label="Search location">Go</button>
-                    </div>
-                    <button class="use-location-btn" id="use-my-location">Use My Location</button>
-                </section>
-
+                <!-- Results Section -->
+                <div class="directory-feedback">
+                    <p role="status" aria-atomic="true" id="results-status">Loading listings…</p>
+                    <button type="button" id="retry-listings" hidden>Try again</button>
+                </div>
                 <!-- Map Section -->
                 <section class="map-section" aria-label="Resource map">
                     <div id="map-container" role="application" aria-label="Interactive map showing nearby resources"></div>
                 </section>
 
-                <!-- Results Section -->
-                <div aria-live="polite" aria-atomic="true" class="sr-only" id="results-status"></div>
                 <section class="results-section" aria-label="Search results">
                     <h2>Community Support Resources</h2>
 
