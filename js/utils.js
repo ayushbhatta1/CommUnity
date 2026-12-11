@@ -323,5 +323,5 @@ if (typeof window !== 'undefined') {
 // Node (tests)
 /* global module */
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escapeHTML, telDigits, detailLine, savedPlaces, savePlace, removeSavedPlace, savedPlaceKey, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
+    module.exports = { escapeHTML, telDigits, storedLocation, bookmarkResource, detailLine, savedPlaces, savePlace, removeSavedPlace, savedPlaceKey, buildStateMarkup, messageForStatus, RATE_LIMIT_MESSAGE };
 }
