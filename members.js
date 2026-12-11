@@ -55,10 +55,21 @@ function memberRoutes(filename) {
         return token && /^[a-f0-9]{64}$/.test(token) ? hash(token) : null;
     }
     router.use((req, res, next) => {
+        const allowed = new Set();
+        for (const layer of router.stack) {
+            if (layer.route && layer.regexp.test(req.path)) {
+                for (const method of Object.keys(layer.route.methods)) allowed.add(method.toUpperCase());
+            }
+        }
+        if (!allowed.size) return next('router');
+        if (allowed.has('GET')) allowed.add('HEAD');
+        if (!allowed.has(req.method)) {
+            return res.set('Allow', [...allowed].join(', ')).status(405).json({ error: 'Method not allowed' });
+        }
         res.set('Cache-Control', 'no-store');
         if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
             if (req.get('Sec-Fetch-Site') === 'cross-site') return res.sendStatus(403);
-            if (!req.is('application/json')) return res.status(415).json({ error: 'Use JSON.' });
+            if (!req.is('application/json')) return res.status(415).json({ error: 'Content-Type must be application/json' });
             const origin = req.get('Origin');
             if (origin && origin !== (process.env.COMMUNITY_ORIGIN || req.protocol + '://' + req.get('Host'))) {
                 return res.sendStatus(403);

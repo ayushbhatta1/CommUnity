@@ -22,7 +22,7 @@ app.disable('x-powered-by');
 const CSP = [
     "default-src 'self'",
     "script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-    "style-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+    "style-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
     "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
     "connect-src 'self' https://nominatim.openstreetmap.org",
     "font-src 'self' data:",
@@ -320,6 +320,20 @@ const databasePath = process.env.COMMUNITY_DB || (require.main === module
     ? path.join(__dirname, 'var', 'community.sqlite') : ':memory:');
 app.use('/api', memberRoutes(databasePath));
 
+// Wrong method on a known /api route: 405 with Allow. Unknown /api path: JSON 404.
+app.use('/api', (req, res) => {
+    const pathname = req.originalUrl.split('?')[0];
+    const methods = new Set();
+    for (const layer of app._router.stack) {
+        if (layer.route && layer.regexp.test(pathname)) {
+            for (const m of Object.keys(layer.route.methods)) methods.add(m.toUpperCase());
+        }
+    }
+    if (methods.size === 0) return res.status(404).json({ error: 'Not found' });
+    if (methods.has('GET')) methods.add('HEAD');
+    res.set('Allow', [...methods].join(', ')).status(405).json({ error: 'Method not allowed' });
+});
+
 // --- Page Routes ---
 
 // Handle page routes
@@ -377,4 +391,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { app, resetRateLimits, annualSalary, clampRadius, classifyOsmElement, osmToResource };
+module.exports = { app, resetRateLimits, rateLimits, overpassCache, annualSalary, clampRadius, classifyOsmElement, osmToResource };
