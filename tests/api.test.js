@@ -15,9 +15,9 @@ async function withServer(t) {
     return `http://127.0.0.1:${server.address().port}`;
 }
 
-const postJson = (url, body) => fetch(url, {
+const postJson = (url, body, cookie) => fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
     body: JSON.stringify(body)
 });
 
@@ -39,7 +39,7 @@ test('wrong method on an API route gets 405 JSON with Allow', async t => {
 
 test('unknown API paths get 404 JSON; other paths keep the plain-text 404', async t => {
     const base = await withServer(t);
-    for (const [method, p] of [['GET', '/api/nope'], ['PUT', '/api/user/profile'], ['DELETE', '/api/posts/1']]) {
+    for (const [method, p] of [['GET', '/api/nope'], ['PUT', '/api/user/missing'], ['DELETE', '/api/posts/1']]) {
         const res = await fetch(base + p, { method });
         assert.equal(res.status, 404, `${method} ${p}`);
         assert.match(res.headers.get('content-type'), /application\/json/);
@@ -70,7 +70,7 @@ test('non-JSON bodies on write routes get 415', async t => {
             headers: { 'Content-Type': 'application/json; charset=utf-8' },
             body: JSON.stringify({ content: 'hi' })
         });
-        assert.equal(res.status, 201, p);
+        assert.equal(res.status, 401, p);
     }
 });
 
@@ -91,17 +91,22 @@ test('jobs filter by type and sort by recent or salary', async t => {
 
 test('posts and messages require content and cap its length', async t => {
     const base = await withServer(t);
+    const member = await postJson(base + '/api/session/register', { handle: 'api_writer', password: 'api fixture password' });
+    assert.equal(member.status, 201);
+    const cookie = member.headers.get('set-cookie').split(';')[0];
+    const peer = await postJson(base + '/api/session/register', { handle: 'api_peer', password: 'other fixture password' });
+    assert.equal(peer.status, 201);
     for (const p of ['/api/posts', '/api/messages']) {
         for (const body of [{}, { content: '' }]) {
-            const res = await postJson(base + p, body);
+            const res = await postJson(base + p, body, cookie);
             assert.equal(res.status, 400, p);
-            assert.deepEqual(await res.json(), { error: 'content is required' });
+            assert.deepEqual(await res.json(), { error: 'Enter 1–2000 characters.' });
         }
     }
-    const res = await postJson(`${base}/api/messages`, { content: 'x'.repeat(2001) });
+    const res = await postJson(`${base}/api/messages`, { content: 'x'.repeat(2001) }, cookie);
     assert.equal(res.status, 400);
-    assert.deepEqual(await res.json(), { error: 'content must be text under 2000 characters' });
-    assert.equal((await postJson(`${base}/api/messages`, { content: 'x'.repeat(2000) })).status, 201);
+    assert.deepEqual(await res.json(), { error: 'Enter 1–2000 characters.' });
+    assert.equal((await postJson(`${base}/api/messages`, { content: 'x'.repeat(2000), recipient: 'api_peer' }, cookie)).status, 201);
 });
 
 test('bad JSON gets a plain-text error outside /api and JSON inside it', async t => {

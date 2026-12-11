@@ -39,27 +39,34 @@
                 <section class="posts-section" aria-labelledby="posts-heading">
                     <h2 id="posts-heading">Community Posts</h2>
                     <div class="post-actions">
-                        <button class="create-post-btn">Create Post</button>
+                        <a id="member-link" href="/pages/profile.html">Sign in to participate</a>
+                        <button hidden class="create-post-btn">Create Post</button>
                     </div>
                     <p role="status" aria-atomic="true" id="posts-status"></p>
                     <div id="posts-list" class="posts-list" aria-label="Community posts" aria-busy="false">
                         <!-- Posts will be populated here -->
                     </div>
+                    <button hidden id="older-posts" type="button">Older posts</button>
                 </section>
 
                 <!-- Chat Section -->
                 <section id="chat" class="chat-section" aria-labelledby="chat-heading">
                     <div class="chat-header">
-                        <h2 id="chat-heading">Community Chat</h2>
+                        <h2 id="chat-heading">Private messages</h2>
+                        <button hidden type="button" id="refresh-messages">Refresh inbox</button>
                     </div>
                     <div class="chat-container">
-                        <div id="chat-messages" class="chat-messages" role="log" aria-label="Chat messages" aria-live="polite">
+                        <div id="chat-messages" class="chat-messages" role="log" aria-label="Your private messages" aria-live="polite">
                             <!-- Chat messages will be populated here -->
                         </div>
+                        <button hidden type="button" id="older-messages">Older messages</button>
+                        <div id="compose-message" hidden>
+                            <label class="recipient-field">Recipient handle <input id="message-recipient" maxlength="32" autocomplete="off" autocapitalize="none"></label>
                         <div class="chat-input">
                             <label for="message-input" class="sr-only">Type your message</label>
                             <input type="text" id="message-input" placeholder="Type your message...">
                             <button id="send-message">Send</button>
+                        </div>
                         </div>
                     </div>
                 </section>
