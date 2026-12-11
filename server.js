@@ -21,7 +21,7 @@ app.disable('x-powered-by');
 const CSP = [
     "default-src 'self'",
     "script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-    "style-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+    "style-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
     "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
     "connect-src 'self' https://nominatim.openstreetmap.org",
     "font-src 'self' data:",
@@ -268,6 +268,12 @@ function tooLong(...values) {
 }
 const mockData = require('./data/mockData');
 
+// Write routes take JSON only; a text/plain or form body would otherwise read as "content is required"
+function requireJson(req, res, next) {
+    if (req.is('application/json')) return next();
+    res.status(415).json({ error: 'Content-Type must be application/json' });
+}
+
 // GET /api/resources
 app.get('/api/resources', async (req, res) => {
     const { lat, lng, radius, type } = req.query;
@@ -344,7 +350,7 @@ function displayName(name) {
 }
 
 // POST /api/posts
-app.post('/api/posts', (req, res) => {
+app.post('/api/posts', requireJson, (req, res) => {
     const { content } = req.body;
     const author = displayName(req.body.author);
     if (author === null) {
@@ -375,7 +381,7 @@ app.get('/api/messages', (req, res) => {
 });
 
 // POST /api/messages
-app.post('/api/messages', (req, res) => {
+app.post('/api/messages', requireJson, (req, res) => {
     const { content } = req.body;
     const userName = displayName(req.body.userName);
     if (userName === null) {
@@ -396,6 +402,20 @@ app.post('/api/messages', (req, res) => {
     mockData.messages.push(newMessage);
     if (mockData.messages.length > MAX_STORED) mockData.messages.splice(0, mockData.messages.length - MAX_STORED);
     res.status(201).json(newMessage);
+});
+
+// Wrong method on a known /api route: 405 with Allow. Unknown /api path: JSON 404.
+app.use('/api', (req, res) => {
+    const pathname = req.originalUrl.split('?')[0];
+    const methods = new Set();
+    for (const layer of app._router.stack) {
+        if (layer.route && layer.regexp.test(pathname)) {
+            for (const m of Object.keys(layer.route.methods)) methods.add(m.toUpperCase());
+        }
+    }
+    if (methods.size === 0) return res.status(404).json({ error: 'Not found' });
+    if (methods.has('GET')) methods.add('HEAD');
+    res.set('Allow', [...methods].join(', ')).status(405).json({ error: 'Method not allowed' });
 });
 
 // --- Page Routes ---
@@ -455,4 +475,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { app, resetRateLimits, annualSalary, clampRadius, classifyOsmElement, osmToResource };
+module.exports = { app, resetRateLimits, rateLimits, overpassCache, annualSalary, clampRadius, classifyOsmElement, osmToResource };

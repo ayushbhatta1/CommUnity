@@ -204,7 +204,7 @@ test('CSP allows only the pinned Leaflet files from unpkg', async () => {
         const csp = (await fetch(base + '/')).headers.get('content-security-policy');
         const directive = name => csp.split(';').map(d => d.trim()).find(d => d.startsWith(name + ' '));
         assert.strictEqual(directive('script-src'), "script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
-        assert.strictEqual(directive('style-src'), "style-src 'self' 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");
+        assert.strictEqual(directive('style-src'), "style-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");
     } finally {
         server.close();
         resetRateLimits();
