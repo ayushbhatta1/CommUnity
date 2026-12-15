@@ -16,7 +16,7 @@ app.use(express.json());
 
 // Logging middleware
 app.use((req, res, next) => {
-    console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+    console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
     next();
 });
 
@@ -27,13 +27,12 @@ const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 function classifyOsmElement(tags) {
     if (tags.social_facility === 'food_bank' || tags['social_facility:for'] === 'food' ||
         tags.amenity === 'food_bank') return 'food';
-    if (tags.social_facility === 'shelter' || tags.amenity === 'shelter' ||
+    if (tags.social_facility === 'shelter' ||
         tags.social_facility === 'housing') return 'housing';
     if (tags.amenity === 'clinic' || tags.amenity === 'hospital' ||
         tags.healthcare === 'centre' || tags.healthcare === 'community_health_centre') return 'healthcare';
     if (tags.office === 'employment_agency' || tags.amenity === 'training') return 'employment';
     if (tags.shop === 'charity' || tags.shop === 'second_hand') return 'clothing';
-    if (tags.amenity === 'social_facility') return 'food'; // generic fallback
     return null;
 }
 
@@ -42,9 +41,9 @@ function osmToResource(element, userLat, userLng) {
     const type = classifyOsmElement(tags);
     if (!type) return null;
 
-    const lat = element.lat || (element.center && element.center.lat);
-    const lng = element.lon || (element.center && element.center.lon);
-    if (!lat || !lng) return null;
+    const lat = element.lat ?? element.center?.lat;
+    const lng = element.lon ?? element.center?.lon;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
 
     // Calculate distance in miles
     const R = 3959;
@@ -93,14 +92,13 @@ const CACHE_MAX_ENTRIES = 500;
 const OVERPASS_TIMEOUT_MS = 30 * 1000;
 
 async function queryOverpass(lat, lng, radiusMeters) {
-    // Round coords to ~100m grid to increase cache hits
+    // Cache by hundredths of a degree.
     const rLat = Math.round(lat * 100) / 100;
     const rLng = Math.round(lng * 100) / 100;
     const cacheKey = `${rLat},${rLng},${radiusMeters}`;
 
     const cached = overpassCache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-        console.log(`Overpass cache hit for ${cacheKey}`);
         return cached.data;
     }
 
@@ -110,7 +108,6 @@ async function queryOverpass(lat, lng, radiusMeters) {
             node["social_facility"="food_bank"](around:${radiusMeters},${rLat},${rLng});
             node["social_facility:for"="food"](around:${radiusMeters},${rLat},${rLng});
             node["amenity"="social_facility"](around:${radiusMeters},${rLat},${rLng});
-            node["amenity"="shelter"](around:${radiusMeters},${rLat},${rLng});
             node["social_facility"="shelter"](around:${radiusMeters},${rLat},${rLng});
             node["social_facility"="housing"](around:${radiusMeters},${rLat},${rLng});
             node["amenity"="clinic"](around:${radiusMeters},${rLat},${rLng});
@@ -130,13 +127,14 @@ async function queryOverpass(lat, lng, radiusMeters) {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: `data=${encodeURIComponent(query)}`,
-        // Overpass can hang; give up before the browser does and fall back to mock data
+        // Limit upstream latency so the resource finder can offer a retry.
         signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS)
     });
 
     if (!response.ok) throw new Error(`Overpass API error: ${response.status}`);
     const data = await response.json();
-    const elements = data.elements || [];
+    if (!Array.isArray(data.elements) || data.remark) throw new Error('Incomplete resource response');
+    const elements = data.elements;
 
     // Keep the cache bounded so a stream of different coordinates can't grow memory forever
     if (overpassCache.size >= CACHE_MAX_ENTRIES) {
@@ -175,7 +173,8 @@ app.get('/api/resources', async (req, res) => {
 
     const latNum = Number(lat);
     const lngNum = Number(lng);
-    const hasLocation = lat !== undefined && lng !== undefined &&
+    const hasLocation = typeof lat === 'string' && lat.trim() !== '' &&
+        typeof lng === 'string' && lng.trim() !== '' &&
         Number.isFinite(latNum) && Number.isFinite(lngNum) &&
         Math.abs(latNum) <= 90 && Math.abs(lngNum) <= 180;
 
@@ -191,17 +190,16 @@ app.get('/api/resources', async (req, res) => {
             let results = elements.map(el => osmToResource(el, latNum, lngNum)).filter(Boolean);
             if (type) results = results.filter(r => r.type === type);
             results.sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance));
-            console.log(`Overpass returned ${results.length} resources near ${lat},${lng}`);
-            return res.json(results);
-        } catch (err) {
-            console.error('Overpass query failed, falling back to mock data:', err.message);
+            return res.set('X-Resource-Source', 'openstreetmap').json(results);
+        } catch {
+            return res.status(503).json({ error: 'Live resource listings are temporarily unavailable.' });
         }
     }
 
-    // Fallback to mock data
+    // An unlocated request previews the directory using labelled sample listings.
     let results = [...mockData.resources];
     if (type) results = results.filter(r => r.type === type);
-    res.json(results);
+    res.set('X-Resource-Source', 'sample').json(results);
 });
 
 // GET /api/jobs
