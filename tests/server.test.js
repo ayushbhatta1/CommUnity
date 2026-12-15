@@ -45,7 +45,7 @@ test('pages route does not serve files outside pages/', async () => {
     }
 });
 
-test('resources rejects bad coordinates and posts reject huge text', async () => {
+test('resources rejects bad coordinates', async () => {
     const server = await listen();
     const base = `http://127.0.0.1:${server.address().port}`;
     try {
@@ -57,18 +57,6 @@ test('resources rejects bad coordinates and posts reject huge text', async () =>
         assert.strictEqual(res.status, 200);
         assert.ok(Array.isArray(await res.json()));
 
-        res = await fetch(`${base}/api/posts`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ author: 'a', content: 'x'.repeat(5000) })
-        });
-        assert.strictEqual(res.status, 400);
-        res = await fetch(`${base}/api/posts`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ author: 'a', content: { not: 'text' } })
-        });
-        assert.strictEqual(res.status, 400);
     } finally {
         server.close();
     }

@@ -730,3 +730,14 @@
     color: var(--color-text-muted);
     font-size: var(--text-sm);
 }
+
+/* Account and participation forms share the directory's light/dark palette. */
+.account-panel, #member-settings { padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--border-color); border-radius: 16px; background: var(--card-background); }
+.member-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: 1rem; }
+.member-form label, .recipient-field { display: grid; gap: .4rem; font-weight: 600; }
+.member-form input, .recipient-field input { padding: .7rem; width: 100%; background: var(--card-background); border: 1px solid var(--border-color); color: var(--text-color); border-radius: .4rem; }
+.member-form p, .member-actions { grid-column: 1 / -1; }
+.member-actions, .post-actions { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+.member-actions button, #sign-out, #older-posts { padding: .6rem 1rem; border: 1px solid currentColor; background: var(--card-background); color: var(--primary-color); border-radius: .4rem; cursor: pointer; }
+#compose-message { padding: 1rem; }
+[hidden] { display: none !important; }

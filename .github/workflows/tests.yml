@@ -21,3 +21,17 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: node scripts/check-contrast.js
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/member-browser.py
