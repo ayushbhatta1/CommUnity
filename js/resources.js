@@ -209,6 +209,14 @@ function createResourceItem(resource, isSample) {
         item.querySelector('.actions').remove();
         item.querySelector('.details').textContent = 'Example listing';
     }
+    // Open/closed answer with its source and last-checked date, in Nepali when the question is
+    if (resource.schedule || resource.source) {
+        const status = document.createElement('p');
+        status.className = 'resource-status';
+        const query = document.getElementById('resource-search')?.value;
+        status.textContent = statusLine(resource, new Date(), labelLanguage(query, navigator.language));
+        item.querySelector('.details').after(status);
+    }
     return item;
 }
 

@@ -25,7 +25,20 @@ const resources = [
         hours: 'Mon-Sat: 8AM-6PM',
         services: ['Groceries', 'Food Pantry'],
         distance: '1.2 miles',
-        location: { lat: 40.7180, lng: -74.0020 }
+        location: { lat: 40.7180, lng: -74.0020 },
+        // SYNTHETIC schedule for the open/closed demo: invented hours, closures and source, not real facts
+        synthetic: true,
+        source: 'https://example.org/synthetic/hope-food-pantry',
+        last_verified: '2026-12-01',
+        schedule: {
+            timezone: 'America/New_York',
+            weekly: { mon: [['08:00', '18:00']], tue: [['08:00', '18:00']], wed: [['08:00', '18:00']],
+                thu: [['08:00', '18:00']], fri: [['08:00', '18:00']], sat: [['08:00', '18:00']] },
+            exceptions: [
+                { date: '2026-12-25', closed: true, reason: 'Holiday closure (SYNTHETIC sample)' },
+                { date: '2027-01-01', closed: true, reason: 'Holiday closure (SYNTHETIC sample)' }
+            ]
+        }
     },
     {
         id: '3',
@@ -61,7 +74,19 @@ const resources = [
         hours: 'Mon-Fri: 8AM-8PM',
         services: ['Primary Care', 'Mental Health', 'Preventive Care'],
         distance: '1.0 miles',
-        location: { lat: 40.7200, lng: -74.0040 }
+        location: { lat: 40.7200, lng: -74.0040 },
+        // SYNTHETIC schedule for the open/closed demo: invented hours, closures and source, not real facts
+        synthetic: true,
+        source: 'https://example.org/synthetic/community-health-clinic',
+        last_verified: '2026-12-01',
+        schedule: {
+            timezone: 'America/New_York',
+            weekly: { mon: [['08:00', '20:00']], tue: [['08:00', '20:00']], wed: [['08:00', '20:00']],
+                thu: [['08:00', '20:00']], fri: [['08:00', '20:00']] },
+            exceptions: [
+                { date: '2026-12-22', closed: true, reason: 'Staff training closure (SYNTHETIC sample)' }
+            ]
+        }
     },
     {
         id: '6',
