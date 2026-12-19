@@ -11,6 +11,9 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const handleOf = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
 const sessionCookie = process.env.NODE_ENV === 'production' ? '__Host-community' : 'community';
 const cookieOptions = { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/' };
+// Secure everywhere except plain-HTTP local development, so a deploy without NODE_ENV=production still gets it
+const localHost = host => ['localhost', '127.0.0.1', '[::1]', '::1'].includes(host);
+const cookieOptionsFor = req => ({ ...cookieOptions, secure: cookieOptions.secure || !localHost(req.hostname) });
 
 function memberRoutes(filename) {
     if (filename !== ':memory:') {
@@ -113,12 +116,12 @@ function memberRoutes(filename) {
         const token = randomBytes(32).toString('hex');
         db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').run(Date.now(), tokenFor(req));
         db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(token), id, Date.now() + ttl);
-        res.cookie(sessionCookie, token, { ...cookieOptions, maxAge: ttl });
+        res.cookie(sessionCookie, token, { ...cookieOptionsFor(req), maxAge: ttl });
         res.status(registration ? 201 : 200).json({ member: { handle, name: registration ? handle : member.name } });
     }));
     router.post('/session/logout', (req,res) => {
         db.prepare('DELETE FROM sessions WHERE token=?').run(tokenFor(req));
-        res.clearCookie(sessionCookie,cookieOptions).sendStatus(204);
+        res.clearCookie(sessionCookie,cookieOptionsFor(req)).sendStatus(204);
     });
     router.put('/user/profile', signedIn, (req,res) => {
         const name = typeof req.body.name === 'string' && req.body.name.trim();

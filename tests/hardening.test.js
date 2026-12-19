@@ -44,13 +44,24 @@ async function register(api, handle, password) {
     return cookieOf(res);
 }
 
-test('session cookie is HttpOnly and SameSite and rotates on login', async t => {
+test('session cookie is Secure for a non-localhost host and rotates on login', async t => {
     const api = await start();
     t.after(api.close);
     const password = randomUUID();
+    const body = JSON.stringify({ handle: 'synthetic_secure', password });
+    const remote = await api.raw('/api/session/register', {
+        method: 'POST',
+        headers: { Host: 'community.example', 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+        body
+    });
+    assert.equal(remote.status, 201);
+    const setCookie = remote.headers['set-cookie'][0];
+    assert.match(setCookie, /HttpOnly/);
+    assert.match(setCookie, /SameSite=Strict/);
+    assert.match(setCookie, /Secure/);
+
     const local = await api.request('/session/register', 'POST', { handle: 'synthetic_local', password });
-    assert.match(local.headers.get('set-cookie'), /HttpOnly/);
-    assert.match(local.headers.get('set-cookie'), /SameSite=Strict/);
+    assert.doesNotMatch(local.headers.get('set-cookie'), /Secure/, 'plain-HTTP localhost dev keeps working');
 
     const before = cookieOf(local);
     const login = await api.request('/session/login', 'POST', { handle: 'synthetic_local', password }, before);
