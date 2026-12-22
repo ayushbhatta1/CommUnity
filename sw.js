@@ -1,4 +1,4 @@
-const CACHE_NAME = 'community-v10';
+const CACHE_NAME = 'community-v11';
 const ASSETS_TO_CACHE = [
     '/',
     '/css/styles.css',
@@ -11,6 +11,7 @@ const ASSETS_TO_CACHE = [
     '/js/maps.js',
     '/js/jobs.js',
     '/js/resources.js',
+    '/js/resourceStatus.js',
     '/js/profile.js',
     '/js/community-page.js',
     '/js/resources-page.js',

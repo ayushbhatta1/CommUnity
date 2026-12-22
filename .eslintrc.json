@@ -13,6 +13,7 @@
         {
             "files": [
                 "server.js",
+                "members.js",
                 "tests/**",
                 "scripts/**",
                 "webpack.config.js",
@@ -58,7 +59,9 @@
         "bookmarkResource": "readonly",
         "openExternal": "readonly",
         "openModal": "readonly",
-        "setStatusText": "readonly"
+        "setStatusText": "readonly",
+        "statusLine": "readonly",
+        "labelLanguage": "readonly"
     },
     "rules": {
         "no-redeclare": [

@@ -144,8 +144,16 @@ async function populateResources() {
 function showResults({ resources, isSample }) {
     const stateBox = document.getElementById('resource-state');
     const search = document.getElementById('resource-search').value.trim().toLowerCase();
+    // Use category names and common search terms alongside providers' own descriptions.
+    const categoryWords = {
+        food: ['food', 'comida', 'alimentos', 'खाना', 'खाद्य'],
+        housing: ['housing', 'vivienda', 'albergue', 'आवास','आश्रय'],
+        healthcare: ['health', 'salud', 'clínica', 'स्वास्थ्य'],
+        employment: ['jobs', 'empleo', 'trabajo', 'रोजगार','काम'],
+        clothing: ['clothing', 'ropa', 'लुगा']
+    };
     const filtered = resources.filter(resource =>
-        [resource.name, resource.description, ...(resource.services || [])]
+        [resource.name, resource.description, resource.address, ...(categoryWords[resource.type] || []), ...(resource.services || [])]
             .some(value => String(value || '').toLowerCase().includes(search))
     );
     stateBox.replaceChildren();
@@ -200,6 +208,14 @@ function createResourceItem(resource, isSample) {
     if (isSample) {
         item.querySelector('.actions').remove();
         item.querySelector('.details').textContent = 'Example listing';
+    }
+    // Open/closed answer with its source and last-checked date, in Nepali when the question is
+    if (resource.schedule || resource.source) {
+        const status = document.createElement('p');
+        status.className = 'resource-status';
+        const query = document.getElementById('resource-search')?.value;
+        status.textContent = statusLine(resource, new Date(), labelLanguage(query, navigator.language));
+        item.querySelector('.details').after(status);
     }
     return item;
 }
